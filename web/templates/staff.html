@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{{ t('staff_search') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('staff_search') }}</h1>
+    <p class="page-sub">{{ t('staff_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in d1">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('search_staff') }}</h2>
+      <p class="card-subtitle">{{ t('search_staff_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    </div>
+  </div>
+  <form method="get" action="/staff" class="toolbar" style="margin-top: var(--space-4);">
+    <input type="text" name="q" value="{{ q }}" placeholder="{{ t('staff_sub') }}" autocomplete="off">
+    <button class="btn btn-primary" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('search') }}</button>
+    {% if q %}<a class="btn btn-ghost" href="/staff">{{ t('cancel') }}</a>{% endif %}
+  </form>
+
+  {% if results %}
+  <div class="table-wrap" style="margin-top: var(--space-4);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        {% set card = cards.get(r.user_id) or cards.get(r.user_id|string) %}
+        <tr>
+          <td>
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ r.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ r.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ r.user_id }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <a class="btn btn-sm" href="/staff/{{ r.user_id }}" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('profile') }}</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif q %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--warning-bg); color: var(--warning);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('no_results') }}</h3>
+    <p class="empty-sub">{{ t('no_results_sub') }}</p>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--info-bg); color: var(--info);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('search_staff') }}</h3>
+    <p class="empty-sub">{{ t('search_staff_sub') }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

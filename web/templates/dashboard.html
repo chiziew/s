@@ -1,0 +1,244 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dashboard') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+      <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+      <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+      <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+    </svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('dashboard') }}</h1>
+    <p class="page-sub">{{ t('dashboard_sub', name=(me.display_name or me.username or 'User'), role=(me.role_label or me.role_key or 'Staff')) }}</p>
+  </div>
+</div>
+
+<div class="grid grid-4">
+  <div class="card stat-card anim-in d1">
+    <div class="stat-icon" style="background: var(--accent-bg); color: var(--accent-light);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_active_vouches') }}</div>
+      <div class="stat-value">{{ stats.active_vouches }}</div>
+    </div>
+  </div>
+  <div class="card stat-card anim-in d2">
+    <div class="stat-icon" style="background: var(--success-bg); color: var(--success);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_total_vouches') }}</div>
+      <div class="stat-value accent">{{ stats.total_vouches }}</div>
+    </div>
+  </div>
+  <div class="card stat-card anim-in d3">
+    <div class="stat-icon" style="background: var(--cyan-bg); color: var(--cyan);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_vacation') }}</div>
+      <div class="stat-value cyan">{{ stats.vacation }}</div>
+    </div>
+  </div>
+  <div class="card stat-card anim-in d4">
+    <div class="stat-icon" style="background: var(--warning-bg); color: var(--warning);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_non_active') }}</div>
+      <div class="stat-value warning">{{ stats.non_active }}</div>
+    </div>
+  </div>
+  <div class="card stat-card anim-in d5">
+    <div class="stat-icon" style="background: var(--warning-bg); color: var(--warning);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_warns') }}</div>
+      <div class="stat-value warning">{{ stats.warns }}</div>
+    </div>
+  </div>
+  <div class="card stat-card anim-in d6">
+    <div class="stat-icon" style="background: var(--danger-bg); color: var(--danger);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_strikes') }}</div>
+      <div class="stat-value danger">{{ stats.strikes }}</div>
+    </div>
+  </div>
+  <div class="card stat-card anim-in d7">
+    <div class="stat-icon" style="background: var(--info-bg); color: var(--info);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_demotes') }}</div>
+      <div class="stat-value">{{ stats.demotes }}</div>
+    </div>
+  </div>
+  <div class="card stat-card anim-in d8">
+    <div class="stat-icon" style="background: var(--success-bg); color: var(--success);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+    </div>
+    <div>
+      <div class="stat-label">{{ t('stat_rests') }}</div>
+      <div class="stat-value success">{{ stats.rests }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card anim-in d1">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('next_vouches') }}</h2>
+        <p class="card-subtitle">{{ t('next_vouches') }} — {{ t('days_rm') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+      </div>
+    </div>
+    {% if due_vouches %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('user') }}</th>
+            <th>{{ t('code') }}</th>
+            <th>{{ t('next_vouch') }}</th>
+            <th>{{ t('days_rm') }}</th>
+            <th>{{ t('supervisor') }}</th>
+            <th>{{ t('actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for v in due_vouches %}
+          {% set card = card_of(v.user_id) %}
+          <tr>
+            <td>
+              {% if card %}
+              <a class="user-cell" href="/staff/{{ v.user_id }}">
+                {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+                <div class="user-meta">
+                  <span class="user-name">{{ card.display_name }}</span>
+                  <span class="user-id">{{ v.user_id }}</span>
+                </div>
+              </a>
+              {% else %}
+              <span class="mono">{{ v.user_id }}</span>
+              {% endif %}
+            </td>
+            <td><span class="mono">{{ v.vouch_code or v.id }}</span></td>
+            <td><span class="mono">{{ fmt_ts(v.next_vouch_timestamp) }}</span></td>
+            <td><span class="mono">{{ v.days_removed or 0 }}</span></td>
+            <td>
+              {% set sup = card_of(v.supervisor_id) %}
+              {% if sup %}<a class="user-name" href="/staff/{{ v.supervisor_id }}">{{ sup.display_name }}</a>{% else %}{{ v.supervisor_id or '—' }}{% endif %}
+            </td>
+            <td>
+              <div class="actions-cell">
+                {% if me and me.permissions and me.permissions.rmdays %}
+                <form method="post" action="/vouches/{{ v.id }}/rmdays" data-confirm="{{ t('confirm_remove') }}">
+                  <input type="hidden" name="days" value="1">
+                  <button class="btn btn-sm" type="submit">-1d</button>
+                </form>
+                <form method="post" action="/vouches/{{ v.id }}/rmdays" data-confirm="{{ t('confirm_remove') }}">
+                  <input type="hidden" name="days" value="7">
+                  <button class="btn btn-sm" type="submit">-7d</button>
+                </form>
+                {% endif %}
+                {% if me and me.permissions and me.permissions.vouch_deactivate %}
+                <form method="post" action="/vouches/{{ v.id }}/deactivate" data-confirm="{{ t('confirm_deactivate') }}">
+                  <button class="btn btn-sm btn-danger" type="submit">{{ t('off') }}</button>
+                </form>
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">{{ t('empty') }}</div>
+    {% endif %}
+  </div>
+
+  <div class="card anim-in d2">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('recent_inactive') }}</h2>
+        <p class="card-subtitle">{{ t('recent_inactive') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+    </div>
+    {% if recent_inactive %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('user') }}</th>
+            <th>{{ t('type') }}</th>
+            <th>{{ t('added') }}</th>
+            <th>{{ t('until') }}</th>
+            <th>{{ t('by') }}</th>
+            <th>{{ t('actions') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in recent_inactive %}
+          {% set card = card_of(r.user_id) %}
+          <tr>
+            <td>
+              {% if card %}
+              <a class="user-cell" href="/staff/{{ r.user_id }}">
+                {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+                <div class="user-meta">
+                  <span class="user-name">{{ card.display_name }}</span>
+                  <span class="user-id">{{ r.user_id }}</span>
+                </div>
+              </a>
+              {% else %}
+              <span class="mono">{{ r.user_id }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <span class="badge {% if 'vacation' in (r.types|join(' ')).lower() %}info{% else %}warn{% endif %}">{{ r.types|join(', ') }}</span>
+            </td>
+            <td><span class="mono">{{ fmt_ts(r.date_added) }}</span></td>
+            <td><span class="mono">{{ fmt_ts(r.end_timestamp) or '∞' }}</span></td>
+            <td>
+              {% set by = card_of(r.added_by) %}
+              {% if by %}<a class="user-name" href="/staff/{{ r.added_by }}">{{ by.display_name }}</a>{% else %}{{ r.added_by or '—' }}{% endif %}
+            </td>
+            <td>
+              <div class="actions-cell">
+                {% if me and me.permissions and me.permissions.manage_inactive %}
+                {% for itype in r.types %}
+                <form method="post" action="/inactive/remove" data-confirm="{{ t('confirm_remove') }}">
+                  <input type="hidden" name="user_id" value="{{ r.user_id }}">
+                  <input type="hidden" name="inactive_type" value="{{ itype }}">
+                  <button class="btn btn-sm btn-danger" type="submit">{{ itype }}</button>
+                </form>
+                {% endfor %}
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">{{ t('empty') }}</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

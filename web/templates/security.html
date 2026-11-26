@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}{{ t('security_title') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('security_title') }}</h1>
+    <p class="page-sub">{{ t('security_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('security_config') }}</h2>
+      <p class="card-subtitle">{{ t('security_config_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+  </div>
+  <div class="note">{{ t('security_note') }}</div>
+
+  <div class="kv" style="margin-top: var(--space-4);">
+    <dt>GUILD_ID</dt>
+    <dd class="mono">{{ cfg.GUILD_ID }}</dd>
+    <dt>OWNER_ID</dt>
+    <dd class="mono">{{ cfg.OWNER_ID }}</dd>
+    <dt>OWNER_ROLE_IDS</dt>
+    <dd class="mono">{{ cfg.OWNER_ROLE_IDS }}</dd>
+    <dt>CO_OWNER_ROLE_IDS</dt>
+    <dd class="mono">{{ cfg.CO_OWNER_ROLE_IDS }}</dd>
+    <dt>ALERT_USER_IDS</dt>
+    <dd class="mono">{{ cfg.ALERT_USER_IDS }}</dd>
+    <dt>SECURITY_LOG_CHANNEL_ID</dt>
+    <dd class="mono">{{ cfg.SECURITY_LOG_CHANNEL_ID }}</dd>
+    <dt>ANTINUKE_WINDOW_SECONDS</dt>
+    <dd class="mono">{{ cfg.ANTINUKE_WINDOW_SECONDS }}</dd>
+    <dt>ANTINUKE_DEMOTE_THRESHOLD</dt>
+    <dd class="mono">{{ cfg.ANTINUKE_DEMOTE_THRESHOLD }}</dd>
+    <dt>ANTINUKE_RESTORE_THRESHOLD</dt>
+    <dd class="mono">{{ cfg.ANTINUKE_RESTORE_THRESHOLD }}</dd>
+    <dt>ANTINUKE_DESTRUCTIVE_THRESHOLD</dt>
+    <dd class="mono">{{ cfg.ANTINUKE_DESTRUCTIVE_THRESHOLD }}</dd>
+    <dt>Encrypted Token</dt>
+    <dd><span class="badge {% if cfg.has_encrypted_token %}on{% else %}off{% endif %}">{{ t('verified' if cfg.has_encrypted_token else 'not_specified') }}</span></dd>
+    <dt>Bot Secret</dt>
+    <dd><span class="badge {% if cfg.has_bot_secret %}on{% else %}off{% endif %}">{{ t('verified' if cfg.has_bot_secret else 'not_specified') }}</span></dd>
+    <dt>Discord OAuth</dt>
+    <dd><span class="badge {% if cfg.oauth %}on{% else %}off{% endif %}">{{ t('verified' if cfg.oauth else 'not_specified') }}</span></dd>
+    <dt>Redirect URI</dt>
+    <dd class="mono">{{ cfg.redirect }}</dd>
+  </div>
+
+  <div class="card-header" style="margin-top: var(--space-6); padding-top: var(--space-4); border-top: 1px solid var(--border);">
+    <div>
+      <h2 class="card-title">{{ t('bot_commands') }}</h2>
+      <p class="card-subtitle">{{ t('bot_commands_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+  </div>
+  <div class="table-wrap" style="margin-top: var(--space-3);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('command') }}</th>
+          <th>{{ t('purpose') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="mono">-vac <user> [days] [reason]</td><td>{{ t('give_vacation') }}</td></tr>
+        <tr><td class="mono">-nonactive <user> [days] [reason]</td><td>{{ t('give_non_active') }}</td></tr>
+        <tr><td class="mono">-rmvac <user></td><td>{{ t('remove_vacation') }}</td></tr>
+        <tr><td class="mono">-rmnonactive <user></td><td>{{ t('remove_non_active') }}</td></tr>
+        <tr><td class="mono">-vouch <user> <role> [supervisor] [days]</td><td>{{ t('create_vouch') }}</td></tr>
+        <tr><td class="mono">-rmdays <vouch_code> <days></td><td>{{ t('remove_days') }}</td></tr>
+        <tr><td class="mono">-warn <user> [reason]</td><td>{{ t('add_warn') }}</td></tr>
+        <tr><td class="mono">-strike <user> [reason]</td><td>{{ t('add_strike') }}</td></tr>
+        <tr><td class="mono">-demote <user> <from> <to> [reason]</td><td>{{ t('demote_user') }}</td></tr>
+        <tr><td class="mono">-backup <user> [note]</td><td>{{ t('create_backup') }}</td></tr>
+        <tr><td class="mono">-leakcheck <token></td><td>{{ t('check_leak') }}</td></tr>
+        <tr><td class="mono">-sync</td><td>{{ t('sync_database') }}</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

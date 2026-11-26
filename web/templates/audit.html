@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_audit') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('nav_audit') }}</h1>
+    <p class="page-sub">{{ t('audit_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('audit_log') }}</h2>
+      <p class="card-subtitle">{{ t('audit_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+  </div>
+
+  <form method="get" class="form-grid" style="margin-top:var(--space-4); gap:var(--space-3); margin-bottom:var(--space-4);">
+    <div class="form-row" style="margin:0; flex:1; min-width:180px;">
+      <label>{{ t('user') }}</label>
+      <input type="text" name="user_id" value="{{ filters.user_id or '' }}" placeholder="{{ t('user_id_placeholder') }}">
+    </div>
+    <div class="form-row" style="margin:0; flex:1; min-width:160px;">
+      <label>{{ t('action') }}</label>
+      <select name="action" class="select-pretty">
+        <option value="">{{ t('all') }}</option>
+        {% for act in actions %}
+        <option value="{{ act }}" {% if filters.action == act %}selected{% endif %}>{{ act }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-row" style="margin:0; flex:1; min-width:180px;">
+      <label>{{ t('from') }}</label>
+      <input type="datetime-local" name="from_ts" value="{{ filters.from_ts or '' }}">
+    </div>
+    <div class="form-row" style="margin:0; flex:1; min-width:180px;">
+      <label>{{ t('to') }}</label>
+      <input type="datetime-local" name="to_ts" value="{{ filters.to_ts or '' }}">
+    </div>
+    <div class="form-row" style="margin:0; align-self:flex-end;">
+      <button class="btn btn-primary" type="submit" style="width:100%; display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('filter') }}</button>
+    </div>
+    <div class="form-row" style="margin:0; align-self:flex-end;">
+      <a class="btn btn-ghost" href="/audit" style="width:100%; text-align:center; display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('reset') }}</a>
+    </div>
+  </form>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('time') }}</th>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('action') }}</th>
+          <th>{{ t('details') }}</th>
+          <th>{{ t('ip') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td><span class="mono">{{ fmt_ts(r.ts) }}</span></td>
+          <td>
+            {% set card = cards.get(r.user_id) or cards.get(r.user_id|string) %}
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ r.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ r.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ r.user_id }}</span>
+            {% endif %}
+          </td>
+          <td><code>{{ r.action }}</code></td>
+          <td class="mono" style="max-width:400px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ r.details or '—' }}</td>
+          <td class="mono">{{ r.ip or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--danger-bg); color: var(--danger);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_audit') }}</p>
+  </div>
+  {% endif %}
+
+  {% if pagination %}
+  <nav class="pagination" style="margin-top:var(--space-4); display:flex; gap:var(--space-2); align-items:center; justify-content:center; flex-wrap:wrap;">
+    {% if pagination.has_prev %}
+    <a class="btn btn-sm btn-ghost" href="{{ url_for('audit', page=pagination.page-1, user_id=filters.user_id, action=filters.action, from_ts=filters.from_ts, to_ts=filters.to_ts) }}" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('prev') }}</a>
+    {% endif %}
+    <span class="page-info" style="color:var(--text-secondary); font-size:var(--text-sm);">{{ t('page') }} {{ pagination.page }} / {{ pagination.pages }}</span>
+    {% if pagination.has_next %}
+    <a class="btn btn-sm btn-ghost" href="{{ url_for('audit', page=pagination.page+1, user_id=filters.user_id, action=filters.action, from_ts=filters.from_ts, to_ts=filters.to_ts) }}" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('next') }}</a>
+    {% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}{{ t('backup_link_info_title', token=link.token) }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('backup_link_info_title', token=link.token) }}</h1>
+    <p class="page-sub">{{ t('backup_link_info_sub') }}</p>
+  </div>
+</div>
+
+<div class="grid-2 anim-in">
+  <div class="card">
+    <h3 class="section-title">{{ t('link_info') }}</h3>
+    <div class="kv" style="margin-top: var(--space-4);">
+      <dt>{{ t('token') }}</dt>
+      <dd class="mono">{{ link.token }}</dd>
+      <dt>{{ t('redirect_url') }}</dt>
+      <dd class="mono" style="max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ link.redirect_url }}</dd>
+      <dt>{{ t('discord_id') }}</dt>
+      <dd>
+        {% set card = cards.get(link.discord_id) or cards.get(link.discord_id|string) %}
+        {% if card %}
+        <a class="user-cell" href="/staff/{{ link.discord_id }}">
+          {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+          <div class="user-meta">
+            <span class="user-name">{{ card.display_name }}</span>
+            <span class="user-id">{{ link.discord_id }}</span>
+          </div>
+        </a>
+        {% else %}
+        <span class="mono">{{ link.discord_id }}</span>
+        {% endif %}
+      </dd>
+      <dt>{{ t('status') }}</dt>
+      <dd><span class="badge {% if link.active %}on{% else %}off{% endif %}">{{ t('active' if link.active else 'inactive') }}</span></dd>
+      <dt>{{ t('hits') }}</dt>
+      <dd class="mono">{{ link.hits }}</dd>
+      <dt>{{ t('unique_ips') }}</dt>
+      <dd class="mono">{{ link.unique_ips }}</dd>
+      <dt>{{ t('leak_webhook_enabled') }}</dt>
+      <dd><span class="badge {% if link.leak_webhook_enabled %}on{% else %}off{% endif %}">{{ t('yes' if link.leak_webhook_enabled else 'no') }}</span></dd>
+      <dt>{{ t('created_at') }}</dt>
+      <dd class="mono">{{ fmt_ts(link.created_at) }}</dd>
+      <dt>{{ t('last_hit') }}</dt>
+      <dd class="mono">{{ fmt_ts(link.last_hit) if link.last_hit else '—' }}</dd>
+    </div>
+
+    <div style="margin-top:var(--space-4); display:flex; gap:var(--space-3); flex-wrap:wrap;">
+      <a href="/backup-links" class="btn btn-ghost">{{ t('back') }}</a>
+      {% if link.active %}
+      <form method="post" action="/backup-links/{{ link.token }}/deactivate" data-confirm="{{ t('confirm_deactivate_link') }}" style="margin:0;">
+        <button class="btn btn-danger" type="submit">{{ t('deactivate_link') }}</button>
+      </form>
+      {% else %}
+      <form method="post" action="/backup-links/{{ link.token }}/activate" data-confirm="{{ t('confirm_activate_link') }}" style="margin:0;">
+        <button class="btn btn-primary" type="submit">{{ t('activate_link') }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3 class="section-title">{{ t('leak_detection_logs') }}</h3>
+    {% if leaks %}
+    <div class="table-wrap" style="margin-top: var(--space-4);">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('time') }}</th>
+            <th>{{ t('type') }}</th>
+            <th>{{ t('hits') }}</th>
+            <th>{{ t('unique_ips') }}</th>
+            <th>{{ t('reason') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for l in leaks %}
+          <tr>
+            <td><span class="mono">{{ fmt_ts(l.created_at) }}</span></td>
+            <td><span class="badge kind-{{ l.type }}">{{ t('leak_type_' ~ l.type) }}</span></td>
+            <td class="mono">{{ l.hits }}</td>
+            <td class="mono">{{ l.unique_ips }}</td>
+            <td class="mono" style="max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ l.reason or '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty">{{ t('no_leaks') }}</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card anim-in" style="margin-top:var(--space-4);">
+  <h3 class="section-title">{{ t('access_logs') }}</h3>
+  {% if access_logs %}
+  <div class="table-wrap" style="margin-top: var(--space-4);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('time') }}</th>
+          <th>{{ t('ip') }}</th>
+          <th>{{ t('user_agent') }}</th>
+          <th>{{ t('referer') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for a in access_logs %}
+        <tr>
+          <td><span class="mono">{{ fmt_ts(a.created_at) }}</span></td>
+          <td class="mono">{{ a.ip }}</td>
+          <td class="mono" style="max-width:250px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ a.user_agent }}</td>
+          <td class="mono" style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ a.referer or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">{{ t('no_access_logs') }}</div>
+  {% endif %}
+</div>
+{% endblock %}

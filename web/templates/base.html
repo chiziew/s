@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="{{ lang or 'ru' }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BRSQ Multitool{% endblock %}</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/network.js"></script>
+</head>
+<body id="body">
+<div class="bg-fx" aria-hidden="true">
+  <canvas id="net-canvas"></canvas>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="grid"></div>
+</div>
+
+{% if page is defined %}
+<div class="layout">
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+  <aside class="sidebar" id="sidebar">
+    <button type="button" class="sidebar-close" id="sidebarClose" aria-label="{{ t('nav_close') }}">×</button>
+    <div class="brand">
+      <div class="brand-badge">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2L2 7l10 5 10-5-10-5z"/>
+          <path d="M2 17l10 5 10-5"/>
+          <path d="M2 12l10 5 10-5"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>{{ t('app_name') }}</h1>
+        <span>{{ t('app_sub') }}</span>
+      </div>
+    </div>
+
+    {% if me %}
+    <a class="me-chip" href="/staff/{{ me.id }}" title="{{ t('my_profile') }}">
+      <img src="{{ me.avatar }}" alt="">
+      <div class="me-meta">
+        <div class="me-name">{{ me.display_name }}</div>
+        <div class="me-role">{{ me.role_label }}</div>
+      </div>
+    </a>
+    {% endif %}
+
+    <nav class="nav">
+      <a href="/" class="{{ 'active' if page=='dashboard' else '' }}" title="{{ t('nav_dashboard') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span class="nav-label">{{ t('nav_dashboard') }}</span>
+      </a>
+      <a href="/staff" class="{{ 'active' if page=='staff' else '' }}" title="{{ t('nav_staff') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span class="nav-label">{{ t('nav_staff') }}</span>
+      </a>
+      <a href="/vouches" class="{{ 'active' if page=='vouches' else '' }}" title="{{ t('nav_vouches') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><path d="M12 22c5.5 0 10-4.5 10-10S17.5 2 12 2 2 6.5 2 12s4.5 10 10 10z"/></svg>
+        <span class="nav-label">{{ t('nav_vouches') }}</span>
+      </a>
+      <a href="/inactive" class="{{ 'active' if page=='inactive' else '' }}" title="{{ t('nav_inactive') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        <span class="nav-label">{{ t('nav_inactive') }}</span>
+      </a>
+      <a href="/rests" class="{{ 'active' if page=='rests' else '' }}" title="{{ t('nav_rests') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+        <span class="nav-label">{{ t('nav_rests') }}</span>
+      </a>
+      <a href="/discipline" class="{{ 'active' if page=='discipline' else '' }}" title="{{ t('nav_discipline') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"/></svg>
+        <span class="nav-label">{{ t('nav_discipline') }}</span>
+      </a>
+      <a href="/demotes" class="{{ 'active' if page=='demotes' else '' }}" title="{{ t('nav_demotes') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+        <span class="nav-label">{{ t('nav_demotes') }}</span>
+      </a>
+      <a href="/backups" class="{{ 'active' if page=='backups' else '' }}" title="Raid backups">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="nav-label">Backups</span>
+      </a>
+      <a href="/backup-links" class="{{ 'active' if page=='backup_links' else '' }}" title="{{ t('nav_backup_links') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+        <span class="nav-label">{{ t('nav_backup_links') }}</span>
+      </a>
+      <div class="sep"></div>
+      {% if me and (me.permissions.view_security or me.permissions.is_owner) %}
+      <a href="/security" class="{{ 'active' if page=='security' else '' }}" title="{{ t('nav_security') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span class="nav-label">{{ t('nav_security') }}</span>
+      </a>
+      {% endif %}
+      {% if me and me.permissions.is_owner %}
+      <a href="/admin/users" class="{{ 'active' if page=='admin' else '' }}" title="Web users">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        <span class="nav-label">Web users</span>
+      </a>
+      {% endif %}
+      <a href="/forum" class="{{ 'active' if page=='forum' else '' }}" title="{{ t('nav_forum') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        <span class="nav-label">{{ t('nav_forum') }}</span>
+      </a>
+      <a href="/updates" class="{{ 'active' if page=='updates' else '' }}" title="{{ t('nav_updates') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        <span class="nav-label">{{ t('nav_updates') }}</span>
+      </a>
+      {% if me and me.permissions.is_owner %}
+      <a href="/audit" class="{{ 'active' if page=='audit' else '' }}" title="{{ t('nav_audit') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></svg>
+        <span class="nav-label">{{ t('nav_audit') }}</span>
+      </a>
+      {% endif %}
+      <a href="/logout" class="nav-logout" data-confirm-logout="1" title="{{ t('nav_logout') }}">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        <span class="nav-label">{{ t('nav_logout') }}</span>
+      </a>
+    </nav>
+  </aside>
+
+  <div class="content-col">
+    <header class="topbar">
+      <button type="button" class="sidebar-toggle" id="sidebarToggle" title="{{ t('nav_collapse') }}">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+      <div class="topbar-spacer"></div>
+      <div class="lang-switch" title="{{ t('lang') }}">
+        <a class="lang-btn {{ 'active' if lang=='ru' else '' }}" href="/set-lang/ru">RU</a>
+        <a class="lang-btn {{ 'active' if lang=='en' else '' }}" href="/set-lang/en">EN</a>
+      </div>
+      {% if me %}
+      <a class="topbar-user" href="/staff/{{ me.id }}" title="{{ t('my_profile') }}">
+        <img src="{{ me.avatar }}" alt="">
+        <span class="topbar-user-name">{{ me.display_name }}</span>
+      </a>
+      {% endif %}
+    </header>
+    <main class="main">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+{% if needs_verify %}
+<div class="verify-overlay" id="verifyModal">
+  <div class="verify-modal {% if verify_error %}is-error{% endif %}" id="verifyModalBox">
+    <div class="verify-glow"></div>
+    <div class="verify-icon">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="11" width="18" height="11" rx="2"/>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+      </svg>
+    </div>
+    <h2>{{ t('verify_title') }}</h2>
+    <p class="verify-sub">{{ t('verify_sub') }}</p>
+    {% if dm_ok is sameas false %}
+    <div class="error">{{ t('verify_dm_fail') }}</div>
+    {% endif %}
+    {% if verify_error %}<div class="error">{{ verify_error }}</div>{% endif %}
+    <div class="resend-timer" id="resendTimerBox" {% if not resend_wait or resend_wait <= 0 %}style="display:none"{% endif %}>
+      <span id="resendTimerText">{% if resend_wait and resend_wait > 0 %}{{ t('verify_resend_wait', sec=resend_wait) }}{% endif %}</span>
+    </div>
+    <form method="post" action="/verify" class="verify-form" id="verifyForm">
+      <label>{{ t('verify_code_label') }}</label>
+      <div class="otp-row" id="otpRow">
+        {% for i in range(8) %}
+        <input class="otp-box" type="text" inputmode="numeric" maxlength="1" pattern="[0-9]" autocomplete="{% if i==0 %}one-time-code{% else %}off{% endif %}" data-idx="{{ i }}" {% if i==0 %}autofocus{% endif %}>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="code" id="otpCode" value="">
+      <div class="verify-btn-group">
+        <button class="btn btn-primary verify-submit" type="submit">{{ t('verify_submit') }}</button>
+        <button class="btn btn-ghost verify-resend" type="submit" id="resendBtn" {% if resend_wait and resend_wait > 0 %}disabled{% endif %}>{{ t('verify_resend') }}</button>
+      </div>
+    </form>
+    <a class="verify-logout" href="/logout" data-confirm-logout="1">{{ t('verify_logout') }}</a>
+  </div>
+</div>
+<script>
+(function(){
+  const boxes = Array.from(document.querySelectorAll('.otp-box'));
+  const hidden = document.getElementById('otpCode');
+  const form = document.getElementById('verifyForm');
+  const modal = document.getElementById('verifyModalBox');
+  function sync(){ hidden.value = boxes.map(b => (b.value||'').replace(/\D/g,'')).join(''); }
+  function setOtpState(state){
+    boxes.forEach(b => {
+      b.classList.remove('otp-ok','otp-bad');
+      if (state) b.classList.add(state);
+    });
+    if (modal) {
+      modal.classList.remove('is-error','is-success');
+      if (state === 'otp-bad') modal.classList.add('is-error');
+      if (state === 'otp-ok') modal.classList.add('is-success');
+    }
+  }
+  if (modal && modal.classList.contains('is-error')) {
+    setOtpState('otp-bad');
+    setTimeout(() => { try { boxes[0] && boxes[0].focus(); } catch(e){} }, 50);
+  }
+  boxes.forEach((box, i) => {
+    box.addEventListener('input', () => {
+      box.value = (box.value||'').replace(/\D/g,'').slice(0,1);
+      setOtpState(null);
+      sync();
+      if (box.value && i < boxes.length-1) boxes[i+1].focus();
+      if (hidden.value.length === 8) {
+        setOtpState('otp-ok');
+        setTimeout(() => form.requestSubmit(), 280);
+      }
+    });
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && i > 0) { boxes[i-1].focus(); }
+    });
+    box.addEventListener('paste', (e) => {
+      const text = ((e.clipboardData||window.clipboardData).getData('text')||'').replace(/\D/g,'').slice(0,8);
+      if (!text) return;
+      e.preventDefault();
+      text.split('').forEach((ch,j)=>{ if(boxes[j]) boxes[j].value=ch; });
+      sync();
+      boxes[Math.min(text.length,7)].focus();
+      if (hidden.value.length === 8) form.requestSubmit();
+    });
+  });
+  let wait = {{ resend_wait or 0 }};
+  const timerBox = document.getElementById('resendTimerBox');
+  const timerText = document.getElementById('resendTimerText');
+  const resendBtn = document.getElementById('resendBtn');
+  const waitTpl = {{ t('verify_resend_wait', sec=999)|tojson }};
+  function tick(){
+    if (wait <= 0) {
+      if (timerBox) timerBox.style.display = 'none';
+      if (resendBtn) resendBtn.disabled = false;
+      return;
+    }
+    if (timerBox) timerBox.style.display = 'flex';
+    if (timerText) timerText.textContent = waitTpl.replace('999', String(wait)).replace('{sec}', String(wait));
+    if (resendBtn) resendBtn.disabled = true;
+    wait -= 1;
+    setTimeout(tick, 1000);
+  }
+  tick();
+})();
+</script>
+{% endif %}
+
+
+<script>
+(function(){
+  const body = document.getElementById('body');
+  const btn = document.getElementById('sidebarToggle');
+  const overlay = document.getElementById('sidebarOverlay');
+  const closeBtn = document.getElementById('sidebarClose');
+  const key = 'brsq_sidebar_collapsed';
+  const mq = window.matchMedia('(max-width: 860px)');
+
+  function isMobile() { return mq.matches; }
+
+  if (!isMobile() && localStorage.getItem(key) === '1') {
+    body.classList.add('sidebar-collapsed');
+  }
+
+  function closeMobile() {
+    body.classList.remove('sidebar-open');
+  }
+
+  if (btn) btn.addEventListener('click', () => {
+    if (isMobile()) {
+      body.classList.toggle('sidebar-open');
+    } else {
+      body.classList.toggle('sidebar-collapsed');
+      localStorage.setItem(key, body.classList.contains('sidebar-collapsed') ? '1' : '0');
+    }
+  });
+  if (overlay) overlay.addEventListener('click', closeMobile);
+  if (closeBtn) closeBtn.addEventListener('click', closeMobile);
+
+  document.querySelectorAll('.sidebar .nav a').forEach(a => {
+    a.addEventListener('click', () => { if (isMobile()) closeMobile(); });
+  });
+
+  mq.addEventListener('change', () => {
+    body.classList.remove('sidebar-open');
+    if (!isMobile() && localStorage.getItem(key) === '1') body.classList.add('sidebar-collapsed');
+    else body.classList.remove('sidebar-collapsed');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMobile();
+  });
+})();
+</script>
+{% else %}
+  {% block body %}{% endblock %}
+{% endif %}
+
+
+<div class="site-modal-overlay" id="siteConfirm" hidden>
+  <div class="site-modal">
+    <div class="site-modal-title" id="siteConfirmText">?</div>
+    <div class="site-modal-actions">
+      <button type="button" class="btn btn-ghost" id="siteConfirmNo">{{ t('cancel') }}</button>
+      <button type="button" class="btn btn-danger" id="siteConfirmYes">OK</button>
+    </div>
+  </div>
+</div>
+<div class="site-modal-overlay" id="logoutConfirm" hidden>
+  <div class="site-modal">
+    <div class="site-modal-title">{{ t('logout_confirm') }}</div>
+    <label class="check-row"><input type="checkbox" id="logoutDontAsk"> <span>{{ t('dont_ask_again') }}</span></label>
+    <div class="site-modal-actions">
+      <button type="button" class="btn btn-ghost" id="logoutNo">{{ t('cancel') }}</button>
+      <button type="button" class="btn btn-danger" id="logoutYes">{{ t('logout_yes') }}</button>
+    </div>
+  </div>
+</div>
+<script>
+window.siteConfirm = function(msg){
+  return new Promise((resolve) => {
+    const ov = document.getElementById('siteConfirm');
+    document.getElementById('siteConfirmText').textContent = msg;
+    ov.hidden = false;
+    const yes = document.getElementById('siteConfirmYes');
+    const no = document.getElementById('siteConfirmNo');
+    const done = (v) => { ov.hidden = true; yes.onclick = no.onclick = null; resolve(v); };
+    yes.onclick = () => done(true);
+    no.onclick = () => done(false);
+  });
+};
+document.querySelectorAll('form[data-confirm]').forEach(f => {
+  f.addEventListener('submit', async (e) => {
+    if (f.dataset.confirmed === '1') return;
+    e.preventDefault();
+    e.stopPropagation();
+    const ok = await window.siteConfirm(f.getAttribute('data-confirm') || 'Confirm?');
+    if (ok) {
+      f.dataset.confirmed = '1';
+      f.submit();
+    }
+  });
+});
+document.querySelectorAll('[data-confirm-logout]').forEach(a => {
+  a.addEventListener('click', (e) => {
+    if (localStorage.getItem('brsq_logout_skip') === '1') return;
+    e.preventDefault();
+    document.getElementById('logoutConfirm').hidden = false;
+  });
+});
+document.getElementById('logoutYes')?.addEventListener('click', () => {
+  if (document.getElementById('logoutDontAsk')?.checked) localStorage.setItem('brsq_logout_skip','1');
+  location.href = '/logout';
+});
+document.getElementById('logoutNo')?.addEventListener('click', () => {
+  document.getElementById('logoutConfirm').hidden = true;
+});
+</script>
+{% if flash %}<div class="flash-toast" id="flashToast">{{ flash | safe }}</div>
+<script>setTimeout(()=>document.getElementById('flashToast')?.remove(), 4000);</script>{% endif %}
+</body>
+</html>

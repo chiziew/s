@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ t('login_title') }} — BRSQ Multitool{% endblock %}
+{% block body %}
+<body class="login-wrap">
+<div class="bg-fx" aria-hidden="true">
+  <canvas id="net-canvas"></canvas>
+  <div class="orb orb-1"></div>
+  <div class="orb orb-2"></div>
+  <div class="orb orb-3"></div>
+  <div class="grid"></div>
+</div>
+<script defer src="/static/network.js"></script>
+
+<div class="login-card card anim-in">
+  <div style="display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-bottom:var(--space-4); flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; gap:var(--space-3);">
+      <div class="page-icon page-icon-sm" style="background: var(--primary-bg); border-color: var(--primary-border); color: var(--primary);">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <div>
+        <h2 style="font-size:var(--text-xl); font-weight:700; margin:0;">{{ t('login_title') }}</h2>
+        <p style="margin:var(--space-1) 0 0; color:var(--text-secondary); font-size:var(--text-sm);">{{ t('login_sub') }}</p>
+      </div>
+    </div>
+    <div class="lang-switch" title="{{ t('lang') }}">
+      <a class="lang-btn {{ 'active' if lang=='ru' else '' }}" href="/set-lang/ru">RU</a>
+      <a class="lang-btn {{ 'active' if lang=='en' else '' }}" href="/set-lang/en">EN</a>
+    </div>
+  </div>
+
+  {% if error %}
+  <div class="alert alert-danger" style="margin-bottom:var(--space-4);">{{ error }}</div>
+  {% endif %}
+
+  {% if oauth_ok %}
+  <form action="/auth/discord" method="get">
+    <button class="btn btn-primary btn-block" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2); margin-bottom:var(--space-3);">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.442.778-.693 1.206a18.26 18.26 0 0 0-5.756 0 12.64 12.64 0 0 0-.692-1.206.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.675 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.08.08 0 0 0 .031.055 19.9 19.9 0 0 0 5.993 4.724.077.077 0 0 0 .08-.028c.318-.549.644-1.113.953-1.69a21.5 21.5 0 0 0 .743-.926.077.077 0 0 0-.007-.128 18.22 18.22 0 0 1-2.658-6.73.077.077 0 0 1 .017-.108 12.9 12.9 0 0 1 1.798-3.07.076.076 0 0 1 .105-.017c1.831.384 3.68.652 5.546.652s3.715-.268 5.546-.652a.076.076 0 0 1 .106.017 12.54 12.54 0 0 1 1.799 3.07.077.077 0 0 1 .017.107 17.4 17.4 0 0 1-2.66 6.73.077.077 0 0 0-.006.128 19 19 0 0 0 .744.927c.309.577.635 1.141.953 1.69a.076.076 0 0 0 .08.028 19.839 19.839 0 0 0 6.007-4.71.08.08 0 0 0 .032-.054c.448-4.832-.775-9.49-3.604-13.66a.061.061 0 0 0-.032-.027zM12 17.586a4.79 4.79 0 0 1-2.737-.826.077.077 0 0 1-.007-.132 7.16 7.16 0 0 0 .218-1.733.077.077 0 0 1 .079-.078 6.54 6.54 0 0 0 1.117-.076.077.077 0 0 1 .132.023c1.869.62 3.86.94 5.896.94 2.05 0 4.06-.333 5.955-.974a.077.077 0 0 1 .133-.022 6.53 6.53 0 0 0 1.117.076.077.077 0 0 1 .079.078 7.12 7.12 0 0 0 .218 1.732.077.077 0 0 1-.006.133A4.79 4.79 0 0 1 12 17.586z"/></svg>
+      {{ t('login_discord') }}
+    </button>
+  </form>
+  <p class="muted" style="font-size:var(--text-xs); text-align:center; margin-bottom:var(--space-4);">{{ t('login_discord_hint') }}</p>
+  {% else %}
+  <div class="alert alert-warning" style="margin-bottom:var(--space-4);">{{ t('oauth_missing') }}</div>
+  {% endif %}
+
+  {% if password_ok %}
+  <div class="alert alert-info" style="margin-bottom:var(--space-4);">{{ t('login_password') }}</div>
+  <form method="post" action="/login">
+    <div class="form-row">
+      <label>{{ t('login_password') }}</label>
+      <input type="password" name="password" placeholder="{{ t('login_password') }}" required autocomplete="current-password">
+    </div>
+    <button class="btn btn-ghost btn-block" type="submit">{{ t('login_password_btn') }}</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

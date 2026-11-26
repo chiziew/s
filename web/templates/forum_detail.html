@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="forum-page">
+  <div class="forum-layout">
+    <aside class="forum-side">
+      <div class="card forum-compose-card anim-in" style="position:sticky; top:calc(var(--topbar-height) + var(--space-4));">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">{{ t('new_post') }}</h2>
+            <p class="card-subtitle">{{ t('new_post_sub') }}</p>
+          </div>
+          <div class="page-icon" style="background: var(--success-bg); border-color: var(--success-border); color: var(--success);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </div>
+        </div>
+        <form method="post" action="/forum/new" class="compose-form" enctype="multipart/form-data">
+          <div class="form-row">
+            <label>{{ t('title') }}</label>
+            <input type="text" name="title" required placeholder="{{ t('title') }}">
+          </div>
+          <div class="form-row">
+            <label>{{ t('tags') }}</label>
+            <select name="kind" class="select-pretty">
+              <option value="bug">{{ t('bug') }}</option>
+              <option value="idea">{{ t('idea') }}</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>{{ t('body') }}</label>
+            <textarea name="body" rows="6" required placeholder="{{ t('body') }}"></textarea>
+          </div>
+          <div class="form-row">
+            <label>{{ t('attachments') }}</label>
+            <input type="file" name="files" multiple accept="image/*,video/*">
+            <small class="muted">{{ t('optional') }} — PNG/JPG/GIF/WEBP/MP4/WEBM, max 25MB</small>
+          </div>
+          <button class="btn btn-primary btn-block" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('submit') }}</button>
+        </form>
+      </div>
+    </aside>
+
+    <main>
+      <article class="forum-detail-wrap">
+        <div class="card forum-detail-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">{{ post.title }}</h2>
+              <p class="card-subtitle">{{ t('forum_thread') }}</p>
+            </div>
+            <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M3 10h18"/><path d="M3 14h12"/></svg>
+            </div>
+          </div>
+
+          <div class="forum-detail-badges" style="padding:0 var(--space-4);">
+            <span class="badge {% if post.tags == 'bug' %}kind-bug{% else %}kind-idea{% endif %}">{{ t(post.tags) }}</span>
+            <span class="badge status-{{ post.status }}">{{ t('status_' ~ post.status) }}</span>
+            <span class="mono" style="margin-left:auto;">#{{ post.id }}</span>
+          </div>
+
+          <div class="forum-detail-author" style="padding:var(--space-3) var(--space-4); border-bottom:1px solid var(--border);">
+            {% set card = cards.get(post.author_id) or cards.get(post.author_id|string) %}
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ post.author_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ post.author_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ post.author_id }}</span>
+            {% endif %}
+            <span class="mono" style="margin-left:auto;">{{ fmt_ts(post.updated_at) }}</span>
+          </div>
+
+          <div class="forum-body" style="padding:var(--space-4);">{{ post.body_clean }}</div>
+
+          {% if post.attachments_list %}
+          <div class="attach-gallery" style="padding:var(--space-4); border-top:1px solid var(--border);">
+            {% for att in post.attachments_list %}
+            {% if att.endswith('.mp4') or att.endswith('.webm') or att.endswith('.mov') %}
+            <video class="attach-video" controls><source src="{{ att }}"></video>
+            {% else %}
+            <a class="attach-img-wrap" href="{{ att }}" target="_blank"><img class="attach-img" src="{{ att }}" alt=""></a>
+            {% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
+
+          {% if is_bot_owner_session(me) %}
+          <div class="forum-owner-bar" style="padding:var(--space-4); border-top:1px solid var(--border); display:flex; gap:var(--space-2); flex-wrap:wrap;">
+            <form method="post" action="/forum/{{ post.id }}/status" class="owner-status-form">
+              <select name="status" class="select-pretty">
+                <option value="open" {% if post.status == 'open' %}selected{% endif %}>{{ t('status_active') }}</option>
+                <option value="review" {% if post.status == 'review' %}selected{% endif %}>{{ t('status_review') }}</option>
+                <option value="resolved" {% if post.status == 'resolved' %}selected{% endif %}>{{ t('status_resolved') }}</option>
+                <option value="rejected" {% if post.status == 'rejected' %}selected{% endif %}>{{ t('status_rejected') }}</option>
+              </select>
+              <button class="btn btn-primary btn-sm" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('submit') }}</button>
+            </form>
+            <form method="post" action="/forum/{{ post.id }}/delete" data-confirm="{{ t('confirm_remove') }}" style="margin:0;">
+              <button class="btn btn-danger btn-sm" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('remove') }}</button>
+            </form>
+          </div>
+          {% endif %}
+        </div>
+
+        {% if replies %}
+        {% for reply in replies %}
+        {% set rcard = cards.get(reply.author_id) or cards.get(reply.author_id|string) %}
+        <div class="card forum-detail-card anim-in" style="margin-top: var(--space-4);">
+          <div class="forum-reply-head" style="padding:var(--space-3) var(--space-4); border-bottom:1px solid var(--border); display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap;">
+            {% if rcard %}
+            <a class="user-cell" href="/staff/{{ reply.author_id }}">
+              {% if rcard.avatar %}<img class="avatar" src="{{ rcard.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ rcard.display_name }}</span>
+                <span class="user-id">{{ reply.author_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ reply.author_id }}</span>
+            {% endif %}
+            <span class="mono">{{ fmt_ts(reply.created_at) }}</span>
+          </div>
+          <div class="forum-body" style="padding:var(--space-4);">{{ reply.body }}</div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="card empty-state" style="margin-top: var(--space-4);">
+          <div class="empty-icon" style="background: var(--info-bg); color: var(--info);">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M3 10h18"/><path d="M3 14h12"/></svg>
+          </div>
+          <h3 class="empty-title">{{ t('no_replies') }}</h3>
+          <p class="empty-sub">{{ t('no_replies_sub') }}</p>
+        </div>
+        {% endif %}
+
+        <div class="card forum-detail-card anim-in" style="margin-top: var(--space-4);">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">{{ t('reply') }}</h2>
+              <p class="card-subtitle">{{ t('reply_sub') }}</p>
+            </div>
+            <div class="page-icon" style="background: var(--success-bg); border-color: var(--success-border); color: var(--success);">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M3 10h18"/><path d="M3 14h12"/></svg>
+            </div>
+          </div>
+          <form method="post" action="/forum/{{ post.id }}/reply" class="reply-form" style="padding:var(--space-4);">
+            <label>{{ t('reply') }}</label>
+            <textarea name="body" rows="4" required placeholder="{{ t('body') }}"></textarea>
+            <button class="btn btn-primary" type="submit" style="margin-top:var(--space-3); display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('submit') }}</button>
+          </form>
+        </div>
+      </article>
+    </main>
+  </div>
+</div>
+{% endblock %}

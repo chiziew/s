@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_updates') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('nav_updates') }}</h1>
+    <p class="page-sub">{{ t('updates_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('changelog') }}</h2>
+      <p class="card-subtitle">{{ t('changelog_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </div>
+  </div>
+
+  {% for entry in entries %}
+  <a href="/updates/{{ entry.slug }}" class="upd-card anim-in d{{ loop.index }}" style="display:block; text-decoration:none; color:inherit; padding:var(--space-4); border-radius:var(--radius-lg); border:1px solid var(--border); background:var(--bg-elevated); transition:all var(--transition-fast); margin-bottom:var(--space-3);">
+    <div style="display:flex; gap:var(--space-4); align-items:flex-start;">
+      <div style="flex:0 0 80px; display:flex; flex-direction:column; align-items:center; gap:var(--space-2); position:relative;">
+        <div class="upd-dot" style="width:12px; height:12px; border-radius:50%; background:var(--primary); z-index:1;"></div>
+        <div class="upd-line" style="width:2px; height:100%; background:var(--border); flex:1;"></div>
+      </div>
+      <div style="flex:1; min-width:0;">
+        <div class="upd-meta" style="display:flex; gap:var(--space-2); align-items:center; font-size:var(--text-xs); color:var(--text-tertiary); margin-bottom:var(--space-1);">
+          <span class="upd-date">{{ entry.date }}</span>
+          <span class="upd-chip badge info">{{ t('release') }}</span>
+        </div>
+        <h3 class="upd-title" style="font-size:var(--text-lg); font-weight:600; margin:0 0 var(--space-2); color:var(--text);">{{ entry.title }}</h3>
+        <p class="upd-preview" style="margin:0 0 var(--space-2); color:var(--text-secondary); font-size:var(--text-sm); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;">{{ entry.preview }}</p>
+        <span class="upd-more" style="font-size:var(--text-sm); font-weight:500; color:var(--primary); display:inline-flex; align-items:center; gap:var(--space-1);">{{ t('read_more') }} →</span>
+      </div>
+    </div>
+  </a>
+  {% endfor %}
+
+  {% if not entries %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--info-bg); color: var(--info);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_updates') }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

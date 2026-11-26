@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Raid backups — BRSQ{% endblock %}
+{% block content %}
+<div class="page-head anim-in">
+  <div>
+    <h1 class="page-title">{{ t('nav_backups') if t else 'Raid backups' }}</h1>
+    <p class="page-sub">In-game backup registrations (not tracked /j/ tokens)</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Status</th>
+          <th>Creator</th>
+          <th>Created</th>
+          <th>Joins</th>
+          <th>Link</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set card = card_of(r.creator_id) if card_of is defined else none %}
+        <tr>
+          <td class="mono">{{ r.id }}</td>
+          <td><span class="badge {% if r.status=='active' %}on{% elif r.status=='closing' %}warn{% else %}off{% endif %}">{{ r.status or '—' }}</span></td>
+          <td>
+            {% if card %}
+            <a class="user-name" href="/staff/{{ r.creator_id }}">{{ card.display_name }}</a>
+            {% else %}
+            <span class="mono">{{ r.creator_id or '—' }}</span>
+            {% endif %}
+          </td>
+          <td class="mono">{{ fmt_ts(r.created_at or r.timestamp) }}</td>
+          <td class="mono">{{ r.join_count or r.joins or '—' }}</td>
+          <td class="mono" style="max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+            {{ (r.link or r.original_link or '—')[:48] }}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="empty-state">No raid backups in database</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

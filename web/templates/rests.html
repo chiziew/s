@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ t('rests_title') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('rests_title') }}</h1>
+    <p class="page-sub">{{ t('rests_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('rests_list') }}</h2>
+      <p class="card-subtitle">{{ t('rests_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('type') }}</th>
+          <th>{{ t('reason') }}</th>
+          <th>{{ t('added') }}</th>
+          <th>{{ t('until') }}</th>
+          <th>{{ t('by') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set card = cards.get(r.user_id) or cards.get(r.user_id|string) %}
+        {% set by = cards.get(r.added_by) or cards.get(r.added_by|string) %}
+        <tr>
+          <td>
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ r.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ r.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ r.user_id }}</span>
+            {% endif %}
+          </td>
+          <td><span class="badge info">{{ r.rest_type }}</span></td>
+          <td>{{ r.reason or '—' }}</td>
+          <td><span class="mono">{{ fmt_ts(r.date_added) }}</span></td>
+          <td><span class="mono">{{ fmt_ts(r.end_timestamp) if r.end_timestamp else '∞' }}</span></td>
+          <td>{% if by %}<a class="user-name" href="/staff/{{ r.added_by }}">{{ by.display_name }}</a>{% else %}{{ r.added_by or '—' }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--info-bg); color: var(--info);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_rests') }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

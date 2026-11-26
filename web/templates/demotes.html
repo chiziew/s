@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ t('demotes_title') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('demotes_title') }}</h1>
+    <p class="page-sub">{{ t('demotes_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('demotes_list') }}</h2>
+      <p class="card-subtitle">{{ t('demotes_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('from') }}</th>
+          <th>{{ t('to') }}</th>
+          <th>{{ t('reason') }}</th>
+          <th>{{ t('by') }}</th>
+          <th>{{ t('date') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for d in rows %}
+        {% set card = cards.get(d.user_id) or cards.get(d.user_id|string) %}
+        {% set by = cards.get(d.demoted_by) or cards.get(d.demoted_by|string) %}
+        <tr>
+          <td>
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ d.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ d.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ d.user_id }}</span>
+            {% endif %}
+          </td>
+          <td>{{ d.from_role }}</td>
+          <td>{{ d.to_role }}</td>
+          <td>{{ d.reason }}</td>
+          <td>{% if by %}<a class="user-name" href="/staff/{{ d.demoted_by }}">{{ by.display_name }}</a>{% else %}{{ d.demoted_by or '—' }}{% endif %}</td>
+          <td><span class="mono">{{ fmt_ts(d.timestamp) }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--warning-bg); color: var(--warning);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_demotes') }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

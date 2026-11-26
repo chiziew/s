@@ -1,0 +1,224 @@
+{% extends "base.html" %}
+{% block title %}{{ t('discipline') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('discipline') }}</h1>
+    <p class="page-sub">{{ t('discipline_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in d1">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('discipline_list') }}</h2>
+      <p class="card-subtitle">{{ t('discipline_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"/></svg>
+    </div>
+  </div>
+  <div class="toolbar" style="margin-top: var(--space-4);">
+    <div class="tabs">
+      <a href="/discipline?tab=warns" class="{{ 'active' if tab=='warns' else '' }}">{{ t('warns') }}</a>
+      <a href="/discipline?tab=strikes" class="{{ 'active' if tab=='strikes' else '' }}">{{ t('strikes') }}</a>
+    </div>
+    <form method="get" action="/discipline" style="margin-left:auto;">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <input type="text" name="q" value="{{ q }}" placeholder="{{ t('search_id_user') }}" style="max-width:280px;">
+      <button class="btn btn-primary" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('search') }}</button>
+    </form>
+  </div>
+
+  {% if tab == 'warns' %}
+  <div class="card-header" style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border);">
+    <div>
+      <h2 class="card-title">{{ t('add_warn') }}</h2>
+      <p class="card-subtitle">{{ t('add_warn_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+  </div>
+  {% if me.permissions.manage_discipline %}
+  <form method="post" action="/discipline/warn" class="form-grid" style="margin-top: var(--space-3);">
+    <div class="form-row">
+      <label>{{ t('user_id') }} / {{ t('username') }}</label>
+      <div style="display:flex; gap:var(--space-2);">
+        <input type="text" name="user_id" placeholder="User ID" style="flex:1; min-width:100px;">
+        <input type="text" name="username" placeholder="Username" style="flex:1; min-width:120px;">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>{{ t('reason') }}</label>
+      <input type="text" name="reason" placeholder="{{ t('no_reason') }}">
+    </div>
+    <div class="form-row" style="grid-column: 1 / -1;">
+      <button class="btn btn-primary" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('add_warn') }}</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if warns %}
+  <div class="table-wrap" style="margin-top: var(--space-4);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('code') }}</th>
+          <th>{{ t('reason') }}</th>
+          <th>{{ t('from') }}</th>
+          <th>{{ t('until') }}</th>
+          <th>{{ t('by') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in warns %}
+        {% set card = cards.get(w.user_id) or cards.get(w.user_id|string) %}
+        {% set by = cards.get(w.given_by) or cards.get(w.given_by|string) %}
+        <tr>
+          <td>
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ w.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ w.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ w.user_id }}</span>
+            {% endif %}
+          </td>
+          <td><span class="mono">{{ w.id }}</span></td>
+          <td>{{ w.reason }}</td>
+          <td><span class="mono">{{ fmt_ts(w.timestamp) }}</span></td>
+          <td><span class="mono">{{ fmt_ts(w.end_timestamp) }}</span></td>
+          <td>{% if by %}<a class="user-name" href="/staff/{{ w.given_by }}">{{ by.display_name }}</a>{% else %}{{ w.given_by or '—' }}{% endif %}</td>
+          <td><span class="badge {% if w.status == 'Active' %}on{% else %}off{% endif %}">{{ w.status }}</span></td>
+          <td>
+            <div class="actions-cell">
+              {% if me.permissions.manage_discipline %}
+              <form method="post" action="/discipline/rmwarn" data-confirm="{{ t('confirm_rm_warn') }}">
+                <input type="hidden" name="warn_id" value="{{ w.id }}">
+                <button class="btn btn-sm btn-danger" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('remove') }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--warning-bg); color: var(--warning);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_warns') }}</p>
+  </div>
+  {% endif %}
+
+  {% elif tab == 'strikes' %}
+  <div class="card-header" style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border);">
+    <div>
+      <h2 class="card-title">{{ t('add_strike') }}</h2>
+      <p class="card-subtitle">{{ t('add_strike_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"/></svg>
+    </div>
+  </div>
+  {% if me.permissions.manage_discipline %}
+  <form method="post" action="/discipline/strike" class="form-grid" style="margin-top: var(--space-3);">
+    <div class="form-row">
+      <label>{{ t('user_id') }} / {{ t('username') }}</label>
+      <div style="display:flex; gap:var(--space-2);">
+        <input type="text" name="user_id" placeholder="User ID" style="flex:1; min-width:100px;">
+        <input type="text" name="username" placeholder="Username" style="flex:1; min-width:120px;">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>{{ t('reason') }}</label>
+      <input type="text" name="reason" placeholder="{{ t('no_reason') }}">
+    </div>
+    <div class="form-row" style="grid-column: 1 / -1;">
+      <button class="btn btn-danger" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('add_strike') }}</button>
+    </div>
+  </form>
+  {% endif %}
+
+  {% if strikes %}
+  <div class="table-wrap" style="margin-top: var(--space-4);">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('code') }}</th>
+          <th>{{ t('reason') }}</th>
+          <th>{{ t('from') }}</th>
+          <th>{{ t('until') }}</th>
+          <th>{{ t('by') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in strikes %}
+        {% set card = cards.get(s.user_id) or cards.get(s.user_id|string) %}
+        {% set by = cards.get(s.given_by) or cards.get(s.given_by|string) %}
+        <tr>
+          <td>
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ s.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ s.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ s.user_id }}</span>
+            {% endif %}
+          </td>
+          <td><span class="mono">{{ s.id }}</span></td>
+          <td>{{ s.reason }}</td>
+          <td><span class="mono">{{ fmt_ts(s.timestamp) }}</span></td>
+          <td><span class="mono">{{ fmt_ts(s.end_timestamp) }}</span></td>
+          <td>{% if by %}<a class="user-name" href="/staff/{{ s.given_by }}">{{ by.display_name }}</a>{% else %}{{ s.given_by or '—' }}{% endif %}</td>
+          <td><span class="badge {% if s.status == 'Active' %}on{% else %}off{% endif %}">{{ s.status }}</span></td>
+          <td>
+            <div class="actions-cell">
+              {% if me.permissions.manage_discipline %}
+              <form method="post" action="/discipline/rmstrike" data-confirm="{{ t('confirm_rm_strike') }}">
+                <input type="hidden" name="strike_id" value="{{ s.id }}">
+                <button class="btn btn-sm btn-danger" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('remove') }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--danger-bg); color: var(--danger);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_strikes') }}</p>
+  </div>
+  {% endif %}
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+{% block title %}{{ t('profile') }}: {{ username }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('profile') }}: {{ username }}</h1>
+    <p class="page-sub">{{ t('staff_sub') }}</p>
+  </div>
+</div>
+
+<div class="grid grid-2 profile-grid">
+  <div class="card anim-in d1">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('profile_info') }}</h2>
+        <p class="card-subtitle">{{ t('profile_info_sub') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+    </div>
+    <div class="kv">
+      <dt>{{ t('user_id') }}</dt>
+      <dd class="mono">{{ user_id }}</dd>
+      <dt>{{ t('username') }}</dt>
+      <dd>{{ profile_card.username or '—' }}</dd>
+      <dt>{{ t('display_name') }}</dt>
+      <dd>{{ profile_card.display_name or '—' }}</dd>
+      {% if profile_card.role_label %}
+      <dt>{{ t('role') }}</dt>
+      <dd><span class="role-pill" style="{{ role_style(profile_card.role_label) }}"><span class="role-pill-text">{{ profile_card.role_label }}</span></span></dd>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card anim-in d2">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('actions') }}</h2>
+        <p class="card-subtitle">{{ t('quick_actions') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--success-bg); border-color: var(--success-border); color: var(--success);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+    </div>
+    {% if profile_card.avatar %}
+    <div style="text-align:center; margin-bottom:var(--space-4);">
+      <img src="{{ profile_card.avatar }}" alt="" class="profile-avatar">
+    </div>
+    {% endif %}
+    <div class="profile-actions" style="display:flex; flex-wrap:wrap; gap:var(--space-2);">
+      <a class="btn btn-primary" href="/vouches" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('nav_vouches') }}</a>
+      <a class="btn btn-ghost" href="/discipline" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('nav_discipline') }}</a>
+      <a class="btn btn-ghost" href="/inactive" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('nav_inactive') }}</a>
+      <a class="btn btn-ghost" href="/rests" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('nav_rests') }}</a>
+    </div>
+  </div>
+</div>
+
+<div class="card anim-in d3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('vouches') }}</h2>
+      <p class="card-subtitle">{{ t('vouches_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+  </div>
+  {% if vouches %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('code') }}</th>
+          <th>{{ t('role') }}</th>
+          <th>{{ t('next_vouch') }}</th>
+          <th>{{ t('days_rm') }}</th>
+          <th>{{ t('supervisor') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in vouches %}
+        {% set sup = cards.get(v.supervisor_id) or cards.get(v.supervisor_id|string) %}
+        <tr>
+          <td><span class="mono">{{ v.vouch_code or v.id }}</span></td>
+          <td>{{ v.role_name }}</td>
+          <td><span class="mono">{{ fmt_ts(v.next_vouch_timestamp) }}</span></td>
+          <td><span class="mono">{{ v.days_removed or 0 }}</span></td>
+          <td>{% if sup %}<a class="user-name" href="/staff/{{ v.supervisor_id }}">{{ sup.display_name }}</a>{% else %}{{ v.supervisor_id or '—' }}{% endif %}</td>
+          <td><span class="badge {% if v.active %}on{% else %}off{% endif %}">{{ t('active' if v.active else 'inactive') }}</span></td>
+          <td>
+            <div class="actions-cell">
+              {% if me.permissions.rmdays %}
+              <form method="post" action="/vouches/{{ v.id }}/rmdays" data-confirm="{{ t('confirm_remove') }}">
+                <input type="hidden" name="days" value="1">
+                <button class="btn btn-sm" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">-1d</button>
+              </form>
+              <form method="post" action="/vouches/{{ v.id }}/rmdays" data-confirm="{{ t('confirm_remove') }}">
+                <input type="hidden" name="days" value="7">
+                <button class="btn btn-sm" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">-7d</button>
+              </form>
+              {% endif %}
+              {% if me.permissions.vouch_deactivate %}
+              <form method="post" action="/vouches/{{ v.id }}/deactivate" data-confirm="{{ t('confirm_deactivate') }}">
+                <button class="btn btn-sm btn-danger" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('off') }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--accent-bg); color: var(--accent-light);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_vouches') }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<div class="grid grid-2">
+  <div class="card anim-in d4">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('warns') }}</h2>
+        <p class="card-subtitle">{{ t('warns_sub') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+    </div>
+    {% if warns %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('code') }}</th>
+            <th>{{ t('reason') }}</th>
+            <th>{{ t('from') }}</th>
+            <th>{{ t('until') }}</th>
+            <th>{{ t('by') }}</th>
+            <th>{{ t('status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in warns %}
+          {% set by = cards.get(w.given_by) or cards.get(w.given_by|string) %}
+          <tr>
+            <td><span class="mono">{{ w.id }}</span></td>
+            <td>{{ w.reason }}</td>
+            <td><span class="mono">{{ fmt_ts(w.timestamp) }}</span></td>
+            <td><span class="mono">{{ fmt_ts(w.end_timestamp) }}</span></td>
+            <td>{% if by %}<a class="user-name" href="/staff/{{ w.given_by }}">{{ by.display_name }}</a>{% else %}{{ w.given_by or '—' }}{% endif %}</td>
+            <td><span class="badge {% if w.status == 'Active' %}on{% else %}off{% endif %}">{{ w.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" style="background: var(--warning-bg); color: var(--warning);">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <h3 class="empty-title">{{ t('empty') }}</h3>
+      <p class="empty-sub">{{ t('empty_warns') }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card anim-in d5">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('strikes') }}</h2>
+        <p class="card-subtitle">{{ t('strikes_sub') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"/></svg>
+      </div>
+    </div>
+    {% if strikes %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('code') }}</th>
+            <th>{{ t('reason') }}</th>
+            <th>{{ t('from') }}</th>
+            <th>{{ t('until') }}</th>
+            <th>{{ t('by') }}</th>
+            <th>{{ t('status') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in strikes %}
+          {% set by = cards.get(s.given_by) or cards.get(s.given_by|string) %}
+          <tr>
+            <td><span class="mono">{{ s.id }}</span></td>
+            <td>{{ s.reason }}</td>
+            <td><span class="mono">{{ fmt_ts(s.timestamp) }}</span></td>
+            <td><span class="mono">{{ fmt_ts(s.end_timestamp) }}</span></td>
+            <td>{% if by %}<a class="user-name" href="/staff/{{ s.given_by }}">{{ by.display_name }}</a>{% else %}{{ s.given_by or '—' }}{% endif %}</td>
+            <td><span class="badge {% if s.status == 'Active' %}on{% else %}off{% endif %}">{{ s.status }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" style="background: var(--danger-bg); color: var(--danger);">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.6L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.6a2 2 0 0 0-3.4 0z"/></svg>
+      </div>
+      <h3 class="empty-title">{{ t('empty') }}</h3>
+      <p class="empty-sub">{{ t('empty_strikes') }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card anim-in d6">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('demotes') }}</h2>
+        <p class="card-subtitle">{{ t('demotes_sub') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+      </div>
+    </div>
+    {% if demotes %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('from') }}</th>
+            <th>{{ t('to') }}</th>
+            <th>{{ t('reason') }}</th>
+            <th>{{ t('by') }}</th>
+            <th>{{ t('date') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in demotes %}
+          {% set by = cards.get(d.demoted_by) or cards.get(d.demoted_by|string) %}
+          <tr>
+            <td>{{ d.from_role }}</td>
+            <td>{{ d.to_role }}</td>
+            <td>{{ d.reason }}</td>
+            <td>{% if by %}<a class="user-name" href="/staff/{{ d.demoted_by }}">{{ by.display_name }}</a>{% else %}{{ d.demoted_by or '—' }}{% endif %}</td>
+            <td><span class="mono">{{ fmt_ts(d.timestamp) }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" style="background: var(--warning-bg); color: var(--warning);">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14"/><path d="M19 12l-7 7-7-7"/></svg>
+      </div>
+      <h3 class="empty-title">{{ t('empty') }}</h3>
+      <p class="empty-sub">{{ t('empty_demotes') }}</p>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card anim-in d7">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('rests_title') }}</h2>
+        <p class="card-subtitle">{{ t('rests_sub') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+    </div>
+    {% if rests %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('type') }}</th>
+            <th>{{ t('reason') }}</th>
+            <th>{{ t('added') }}</th>
+            <th>{{ t('until') }}</th>
+            <th>{{ t('by') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in rests %}
+          {% set by = cards.get(r.added_by) or cards.get(r.added_by|string) %}
+          <tr>
+            <td><span class="badge info">{{ r.rest_type }}</span></td>
+            <td>{{ r.reason or '—' }}</td>
+            <td><span class="mono">{{ fmt_ts(r.date_added) }}</span></td>
+            <td><span class="mono">{{ fmt_ts(r.end_timestamp) or '∞' }}</span></td>
+            <td>{% if by %}<a class="user-name" href="/staff/{{ r.added_by }}">{{ by.display_name }}</a>{% else %}{{ r.added_by or '—' }}{% endif %}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" style="background: var(--cyan-bg); color: var(--cyan);">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+      <h3 class="empty-title">{{ t('empty') }}</h3>
+      <p class="empty-sub">{{ t('empty_rests') }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card anim-in d8">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('inactive') }}</h2>
+      <p class="card-subtitle">{{ t('inactive_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+    </div>
+  </div>
+  {% if inactive %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('type') }}</th>
+          <th>{{ t('reason') }}</th>
+          <th>{{ t('added') }}</th>
+          <th>{{ t('until') }}</th>
+          <th>{{ t('by') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for i in inactive %}
+        {% set by = cards.get(i.added_by) or cards.get(i.added_by|string) %}
+        <tr>
+          <td><span class="badge {% if 'vacation' in i.type.lower() %}info{% else %}warn{% endif %}">{{ i.type }}</span></td>
+          <td>{{ i.reason }}</td>
+          <td><span class="mono">{{ fmt_ts(i.date_added) }}</span></td>
+          <td><span class="mono">{{ fmt_ts(i.end_timestamp) or '∞' }}</span></td>
+          <td>{% if by %}<a class="user-name" href="/staff/{{ i.added_by }}">{{ by.display_name }}</a>{% else %}{{ i.added_by or '—' }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--cyan-bg); color: var(--cyan);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_inactive') }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

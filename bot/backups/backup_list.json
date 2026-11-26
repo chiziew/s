@@ -1,0 +1,34 @@
+[
+  {
+    "id": "20260710_3a5560e",
+    "name": "backup_20260710_3a5560e",
+    "timestamp": "2026-07-10 20:22:24",
+    "file": "backup_20260710_3a5560e.zip",
+    "size_kb": 20.5,
+    "files_count": 9
+  },
+  {
+    "id": "20260803_9d2b484",
+    "name": "backup_20260803_9d2b484",
+    "timestamp": "2026-08-03 00:10:25",
+    "file": "backup_20260803_9d2b484.zip",
+    "size_kb": 40.7,
+    "files_count": 9
+  },
+  {
+    "id": "20260803_d1ab812",
+    "name": "backup_20260803_d1ab812",
+    "timestamp": "2026-08-03 19:01:17",
+    "file": "backup_20260803_d1ab812.zip",
+    "size_kb": 40.9,
+    "files_count": 9
+  },
+  {
+    "id": "20260818_6f1cd57",
+    "name": "backup_20260818_6f1cd57",
+    "timestamp": "2026-08-18 10:40:54",
+    "file": "backup_20260818_6f1cd57.zip",
+    "size_kb": 89.1,
+    "files_count": 11
+  }
+]

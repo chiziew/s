@@ -1,0 +1,214 @@
+{% extends "base.html" %}
+{% block title %}{{ t('backup_links') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('backup_links') }}</h1>
+    <p class="page-sub">{{ t('backup_links_sub') }}</p>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card anim-in d1">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('create_backup_link') }}</h2>
+        <p class="card-subtitle">{{ t('create_backup_link_sub') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--success-bg); border-color: var(--success-border); color: var(--success);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+    </div>
+
+    <form method="post" action="/backup-links/create" class="form-grid-2" data-confirm="{{ t('confirm_create_backup_link') }}">
+      <div class="form-row">
+        <label>{{ t('backup_roqol_url') }}</label>
+        <input type="url" name="roqol_url" required placeholder="https://roqol.io/i/... or https://www.roblox.com/games/...?placeId=...&jobId=...">
+      </div>
+      <div class="form-row">
+        <label>{{ t('backup_discord_id') }}</label>
+        <input type="text" name="discord_id" placeholder="{{ t('optional') }}" pattern="\d*">
+      </div>
+      <div class="form-row">
+        <label>{{ t('backup_note') }}</label>
+        <input type="text" name="note" placeholder="{{ t('optional') }}">
+      </div>
+      <div class="form-row">
+        <label>{{ t('backup_webhook_url') }}</label>
+        <input type="url" name="webhook_url" placeholder="{{ t('optional') }} - {{ t('leak_webhook_hint') }}">
+      </div>
+      <div class="form-row" style="grid-column: 1 / -1;">
+        <button class="btn btn-primary" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('create_link') }}</button>
+      </div>
+    </form>
+
+    {% if created_link %}
+    <div class="note success" style="margin-top: var(--space-4);">
+      <strong>{{ t('link_created') }}</strong><br>
+      <label>{{ t('custom_link') }}</label>
+      <div class="link-box" style="margin-top: var(--space-2);">
+        <input type="text" readonly value="{{ created_link.custom_url }}" id="customLinkInput">
+        <button class="btn btn-sm btn-ghost" type="button" onclick="copyToClipboard('customLinkInput')" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('copy') }}</button>
+      </div>
+      <div class="meta" style="margin-top: var(--space-2);">
+        <strong>{{ t('token') }}:</strong> <code>{{ created_link.token }}</code><br>
+        <strong>{{ t('place_id') }}:</strong> <code>{{ created_link.place_id }}</code><br>
+        <strong>{{ t('job_id') }}:</strong> <code>{{ created_link.job_id }}</code><br>
+        <a href="{{ created_link.direct_roblox }}" target="_blank" rel="noopener" style="display:inline-flex; align-items:center; gap:var(--space-2);">{{ t('direct_roblox') }}</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="card anim-in d2">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title">{{ t('leak_detection_logs') }}</h2>
+        <p class="card-subtitle">{{ t('leak_detection_logs_sub') }}</p>
+      </div>
+      <div class="page-icon" style="background: var(--warning-bg); border-color: var(--warning-border); color: var(--warning);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+    </div>
+    {% if leaks %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>{{ t('time') }}</th>
+            <th>{{ t('token') }}</th>
+            <th>{{ t('user') }}</th>
+            <th>{{ t('hits') }}</th>
+            <th>{{ t('unique_ips') }}</th>
+            <th>{{ t('last_ip') }}</th>
+            <th>{{ t('reason') }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for leak in leaks %}
+          <tr>
+            <td><span class="mono">{{ fmt_ts(leak.timestamp) }}</span></td>
+            <td><code>{{ leak.token[:12] }}…</code></td>
+            <td>
+              {% if leak.discord_id %}
+              <a href="/staff/{{ leak.discord_id }}" class="user-name">{{ leak.discord_id }}</a>
+              {% else %}—{% endif %}
+            </td>
+            <td>{{ leak.hits }}</td>
+            <td>{{ leak.unique_ips }}</td>
+            <td><code>{{ leak.last_ip }}</code></td>
+            <td>{{ leak.reason }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <div class="empty-icon" style="background: var(--warning-bg); color: var(--warning);">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <h3 class="empty-title">{{ t('no_leaks') }}</h3>
+      <p class="empty-sub">{{ t('no_leaks_sub') }}</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card anim-in d3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('all_backup_links') }}</h2>
+      <p class="card-subtitle">{{ t('all_backup_links_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </div>
+  </div>
+  {% if links %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('token') }}</th>
+          <th>{{ t('place_id') }}</th>
+          <th>{{ t('job_id') }}</th>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('note') }}</th>
+          <th>{{ t('hits') }}</th>
+          <th>{{ t('unique_ips') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('created') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for link in links %}
+        <tr>
+          <td><code>{{ link.token[:12] }}…</code></td>
+          <td><code>{{ link.place_id }}</code></td>
+          <td><code>{{ link.job_id[:16] }}…</code></td>
+          <td>
+            {% if link.discord_id %}
+            <a href="/staff/{{ link.discord_id }}" class="user-name">{{ link.discord_id }}</a>
+            {% else %}—{% endif %}
+          </td>
+          <td>{{ link.note or '—' }}</td>
+          <td>{{ link.hits }}</td>
+          <td>{{ link.unique_ips }}</td>
+          <td>
+            {% if link.active %}
+            <span class="badge on">{{ t('active') }}</span>
+            {% else %}
+            <span class="badge off">{{ t('deactivated') }}</span>
+            {% endif %}
+          </td>
+          <td><span class="mono">{{ fmt_ts(link.created_at) }}</span></td>
+          <td>
+            <div class="actions-cell">
+              <form method="post" action="/backup-links/{{ link.token }}/deactivate" data-confirm="{{ t('confirm_deactivate_link') }}">
+                <button class="btn btn-sm btn-danger" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('deactivate') }}</button>
+              </form>
+              <a href="/backup-links/{{ link.token }}" class="btn btn-sm btn-ghost" target="_blank" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('info') }}</a>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--info-bg); color: var(--info);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('no_links') }}</h3>
+    <p class="empty-sub">{{ t('no_links_sub') }}</p>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+function copyToClipboard(inputId) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  input.select();
+  try {
+    navigator.clipboard.writeText(input.value).then(() => {
+      const btn = input.nextElementSibling;
+      if (btn) {
+        const original = btn.textContent;
+        btn.textContent = '{{ t('copied') }}';
+        setTimeout(() => btn.textContent = original, 1200);
+      }
+    });
+  } catch (e) {
+    document.execCommand('copy');
+  }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.title }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--info-bg); border-color: var(--info-border); color: var(--info);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ entry.title }}</h1>
+    <p class="page-sub">{{ entry.date }}</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="upd-detail">
+    <div class="upd-detail-content" style="line-height:1.8;">
+      {{ entry.body }}
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:var(--space-4);">
+  <a href="/updates" class="btn btn-ghost" style="display:inline-flex; align-items:center; gap:var(--space-2);">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+    {{ t('back') }}
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+{% macro user_cell(uid, cards) -%}
+  {% set c = none %}
+  {% if cards %}
+    {% set c = cards.get(uid) or cards.get(uid|int) or cards.get(uid|string) %}
+  {% endif %}
+  <div class="user-cell">
+    {% if c %}
+      <img class="avatar" src="{{ c.avatar }}" alt="" width="36" height="36" loading="lazy" referrerpolicy="no-referrer">
+      <div class="user-meta">
+        <a class="user-name" href="/staff/{{ uid }}" title="{{ c.display_name }}">{{ c.display_name }}</a>
+        <div class="user-id">{{ uid }}</div>
+      </div>
+    {% else %}
+      <div class="user-meta">
+        <a class="user-name" href="/staff/{{ uid }}">{{ uid }}</a>
+        <div class="user-id">{{ uid }}</div>
+      </div>
+    {% endif %}
+  </div>
+{%- endmacro %}
+
+{% macro role_pill(name) -%}
+  {% if name %}
+  {% set style = role_style(name) if role_style is defined else "" %}
+  <span class="role-pill" style="{{ style }}"><span class="role-dot"></span><span class="role-pill-text">{{ name }}</span></span>
+  {% else %}—{% endif %}
+{%- endmacro %}

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_web_users') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('nav_web_users') }}</h1>
+    <p class="page-sub">{{ t('web_users_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('web_users_list') }}</h2>
+      <p class="card-subtitle">{{ t('web_users_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('username') }}</th>
+          <th>{{ t('display_name') }}</th>
+          <th>{{ t('first_seen') }}</th>
+          <th>{{ t('last_seen') }}</th>
+          <th>{{ t('verified') }}</th>
+          <th>{{ t('access') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        {% set card = cards.get(r.user_id) or cards.get(r.user_id|string) %}
+        <tr>
+          <td>
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ r.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ r.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ r.user_id }}</span>
+            {% endif %}
+          </td>
+          <td>{{ r.username or '—' }}</td>
+          <td>{{ r.display_name or '—' }}</td>
+          <td><span class="mono">{{ fmt_ts(r.first_seen) }}</span></td>
+          <td><span class="mono">{{ fmt_ts(r.last_seen) }}</span></td>
+          <td><span class="badge {% if r.verified %}on{% else %}off{% endif %}">{{ t('verified' if r.verified else 'not_verified') }}</span></td>
+          <td><span class="badge {% if r.blocked %}danger{% else %}on{% endif %}">{{ t('blocked' if r.blocked else 'allowed') }}</span></td>
+          <td>
+            <div class="actions-cell">
+              {% if not r.blocked %}
+              <form method="post" action="/admin/users/{{ r.user_id }}/block" data-confirm="{{ t('confirm_block') }}">
+                <button class="btn btn-sm btn-danger" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('block') }}</button>
+              </form>
+              {% else %}
+              <form method="post" action="/admin/users/{{ r.user_id }}/unblock" data-confirm="{{ t('confirm_unblock') }}">
+                <button class="btn btn-sm btn-primary" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('unblock') }}</button>
+              </form>
+              {% endif %}
+              <form method="post" action="/admin/users/{{ r.user_id }}/force-reverify" data-confirm="{{ t('confirm_reverify') }}">
+                <button class="btn btn-sm btn-ghost" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('reverify') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--danger-bg); color: var(--danger);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_web_users') }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+{% block title %}{{ t('vouches') }} — BRSQ Multitool{% endblock %}
+
+{% block content %}
+<div class="page-head anim-in">
+  <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+  </div>
+  <div>
+    <h1 class="page-title">{{ t('vouches') }}</h1>
+    <p class="page-sub">{{ t('vouches_sub') }}</p>
+  </div>
+</div>
+
+<div class="card anim-in d1">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">{{ t('vouches_list') }}</h2>
+      <p class="card-subtitle">{{ t('vouches_sub') }}</p>
+    </div>
+    <div class="page-icon" style="background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent-light);">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+  </div>
+  <div class="toolbar">
+    <div class="tabs">
+      <a href="/vouches?filter=active" class="{{ 'active' if filter=='active' else '' }}">{{ t('active') }}</a>
+      <a href="/vouches?filter=inactive" class="{{ 'active' if filter=='inactive' else '' }}">{{ t('inactive') }}</a>
+      <a href="/vouches?filter=all" class="{{ 'active' if filter=='all' else '' }}">{{ t('all') }}</a>
+    </div>
+  </div>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>{{ t('user') }}</th>
+          <th>{{ t('role') }}</th>
+          <th>{{ t('code') }}</th>
+          <th>{{ t('next_vouch') }}</th>
+          <th>{{ t('days_rm') }}</th>
+          <th>{{ t('supervisor') }}</th>
+          <th>{{ t('status') }}</th>
+          <th>{{ t('actions') }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for v in rows %}
+        {% set card = cards.get(v.user_id) or cards.get(v.user_id|string) %}
+        {% set sup = cards.get(v.supervisor_id) or cards.get(v.supervisor_id|string) %}
+        <tr>
+          <td>
+            {% if card %}
+            <a class="user-cell" href="/staff/{{ v.user_id }}">
+              {% if card.avatar %}<img class="avatar" src="{{ card.avatar }}">{% endif %}
+              <div class="user-meta">
+                <span class="user-name">{{ card.display_name }}</span>
+                <span class="user-id">{{ v.user_id }}</span>
+              </div>
+            </a>
+            {% else %}
+            <span class="mono">{{ v.user_id }}</span>
+            {% endif %}
+          </td>
+          <td>{{ v.role_name }}</td>
+          <td><span class="mono">{{ v.vouch_code or v.id }}</span></td>
+          <td><span class="mono">{{ fmt_ts(v.next_vouch_timestamp) }}</span></td>
+          <td><span class="mono">{{ v.days_removed or 0 }}</span></td>
+          <td>{% if sup %}<a class="user-name" href="/staff/{{ v.supervisor_id }}">{{ sup.display_name }}</a>{% else %}{{ v.supervisor_id or '—' }}{% endif %}</td>
+          <td><span class="badge {% if v.active %}on{% else %}off{% endif %}">{{ t('active' if v.active else 'inactive') }}</span></td>
+          <td>
+            <div class="actions-cell">
+              {% if me.permissions.rmdays %}
+              <form method="post" action="/vouches/{{ v.id }}/rmdays" data-confirm="{{ t('confirm_remove') }}">
+                <input type="hidden" name="days" value="1">
+                <button class="btn btn-sm" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">-1d</button>
+              </form>
+              <form method="post" action="/vouches/{{ v.id }}/rmdays" data-confirm="{{ t('confirm_remove') }}">
+                <input type="hidden" name="days" value="7">
+                <button class="btn btn-sm" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">-7d</button>
+              </form>
+              {% endif %}
+              {% if me.permissions.vouch_deactivate %}
+              <form method="post" action="/vouches/{{ v.id }}/deactivate" data-confirm="{{ t('confirm_deactivate') }}">
+                <button class="btn btn-sm btn-danger" type="submit" style="display:flex; align-items:center; justify-content:center; gap:var(--space-2);">{{ t('off') }}</button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon" style="background: var(--accent-bg); color: var(--accent-light);">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="10"/></svg>
+    </div>
+    <h3 class="empty-title">{{ t('empty') }}</h3>
+    <p class="empty-sub">{{ t('empty_vouches') }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
