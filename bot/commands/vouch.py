@@ -37,6 +37,7 @@ from utils.staff_roles import (
     WING_MIN_KEY,
     get_highest_staff_key,
     display_to_role_key,
+    ROLE_HIERARCHY,
 )
 from utils.antinuke import guard_command
 from utils.cleanup import (
@@ -112,16 +113,31 @@ def has_high_staff(user: discord.Member) -> bool:
 
 
 def can_vouch(user: discord.Member) -> bool:
-    return is_owner(user) or has_high_staff(user)
+    """Check if user can directly vouch (Extra Wing+, Co-owners, Owners, Bot Owner)."""
+    return is_owner(user) or is_extra_wing_or_above(user)
 
 
-def is_wing_or_above(user: discord.Member) -> bool:
+def is_extra_wing_or_above(user: discord.Member) -> bool:
+    """Check if user is Extra Wing or above (including owners/co-owners)."""
     if is_owner(user):
         return True
+    try:
+        from config import OWNER_ROLE_IDS, CO_OWNER_ROLE_IDS
+        if any(r.id in (OWNER_ROLE_IDS or []) for r in user.roles):
+            return True
+        if any(r.id in (CO_OWNER_ROLE_IDS or []) for r in user.roles):
+            return True
+    except Exception:
+        pass
     key = get_highest_staff_key(user)
     if not key:
         return False
-    return role_rank(key) >= role_rank(WING_MIN_KEY)
+    return role_rank(key) >= role_rank("extra wing")
+
+
+def is_supervisor_or_above(user: discord.Member) -> bool:
+    """Check if user is a supervisor (Extra Wing+) or owner/co-owner."""
+    return is_extra_wing_or_above(user)
 
 
 def check_vouch_channel(ctx: commands.Context) -> bool:
@@ -156,6 +172,230 @@ def start_vouch_checker() -> None:
     if backfill_task and not backfill_task.is_running():
         backfill_task.start()
 
+
+# ─── Vouch Request Views ──────────────────────────────────────────────────
+
+class VouchRequestView(discord.ui.View):
+    """View sent to supervisor via DM with Accept/Reject buttons."""
+    def __init__(self, requester: discord.User, target: discord.Member, role_name: str, supervisor: discord.Member, lang_label: str, duration_text: str, next_vouch_ts: int, force_ru: Optional[bool], carried_days: int):
+        super().__init__(timeout=86400)  # 24 hours timeout
+        self.requester = requester
+        self.target = target
+        self.role_name = role_name
+        self.supervisor = supervisor
+        self.lang_label = lang_label
+        self.duration_text = duration_text
+        self.next_vouch_ts = next_vouch_ts
+        self.force_ru = force_ru
+        self.carried_days = carried_days
+        self.processed = False
+
+    @discord.ui.button(label="✅ Accept", style=discord.ButtonStyle.success, custom_id="vouch_accept")
+    async def accept_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.supervisor.id:
+            return await interaction.response.send_message("This request is not for you.", ephemeral=True)
+        if self.processed:
+            return await interaction.response.send_message("This request has already been processed.", ephemeral=True)
+        self.processed = True
+
+        # Disable buttons
+        for child in self.children:
+            child.disabled = True
+
+        await interaction.response.edit_message(view=self)
+
+        # Process the vouch
+        await self._process_vouch(interaction, accepted=True)
+
+    @discord.ui.button(label="❌ Reject", style=discord.ButtonStyle.danger, custom_id="vouch_reject")
+    async def reject_button(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if interaction.user.id != self.supervisor.id:
+            return await interaction.response.send_message("This request is not for you.", ephemeral=True)
+        if self.processed:
+            return await interaction.response.send_message("This request has already been processed.", ephemeral=True)
+
+        # Show rejection reason modal
+        modal = RejectReasonModal(self)
+        await interaction.response.send_modal(modal)
+
+    async def _process_vouch(self, interaction: discord.Interaction, accepted: bool, reject_reason: str = ""):
+        """Process the vouch after acceptance or rejection."""
+        bot = interaction.client
+        guild = bot.get_guild(GUILD_ID)
+        if not guild:
+            return
+
+        target_member = guild.get_member(self.target.id)
+        if not target_member:
+            try:
+                target_member = await guild.fetch_member(self.target.id)
+            except Exception:
+                pass
+
+        if not target_member:
+            if accepted:
+                await self.requester.send(f"❌ Could not process vouch: {self.target.mention} not found in server.")
+            return
+
+        if accepted:
+            # Execute the vouch
+            try:
+                guild_role = find_guild_role(guild, display_to_role_key(self.role_name))
+
+                # Remove lower roles
+                await self._remove_lower_roles(target_member, self.role_name)
+
+                if guild_role:
+                    try:
+                        await target_member.add_roles(guild_role, reason=f"Vouch approved by {self.supervisor}")
+                    except discord.Forbidden:
+                        await self.requester.send(f"⚠️ Vouch accepted but could not assign role **{self.role_name}** (missing permissions).")
+
+                # Sync auxiliary roles
+                role_key = display_to_role_key(self.role_name)
+                try:
+                    await sync_auxiliary_roles(
+                        target_member, role_key,
+                        reason=f"Vouch → {self.role_name}",
+                        force_ru=self.force_ru,
+                    )
+                except Exception as e:
+                    print(f"⚠️ sync_auxiliary_roles: {e}")
+
+                # Determine lang label
+                if self.force_ru is True:
+                    lang_label = "RU"
+                elif self.force_ru is False:
+                    lang_label = "ENG"
+                else:
+                    lang_label = self.lang_label
+
+                vouch_id = await add_vouch(
+                    user_id=target_member.id,
+                    role_name=self.role_name,
+                    vouched_by=self.requester.id,
+                    supervisor_id=self.supervisor.id,
+                    next_vouch_timestamp=self.next_vouch_ts,
+                    lang=lang_label if lang_label in ("RU", "ENG") else None,
+                    days_removed=self.carried_days,
+                )
+
+                if await is_user_inactive(target_member.id, "Vacation"):
+                    await pause_vouch_timers(target_member.id)
+
+                message = format_vouch_message(
+                    target_member.mention, self.role_name, lang_label,
+                    self.duration_text, datetime.fromtimestamp(self.next_vouch_ts).strftime("%d.%m.%Y %H:%M:%S"),
+                    self.supervisor.mention, vouch_id,
+                    days_removed=self.carried_days,
+                )
+
+                channel = bot.get_channel(VOUCH_CHANNEL_ID) if VOUCH_CHANNEL_ID else None
+                if channel is None:
+                    channel = interaction.channel
+
+                sent = None
+                try:
+                    sent = await channel.send(message)
+                except discord.Forbidden:
+                    if channel.id != interaction.channel.id:
+                        sent = await interaction.channel.send(message)
+                    else:
+                        raise
+
+                if sent and vouch_id:
+                    try:
+                        await set_vouch_message(vouch_id, sent.id, sent.channel.id)
+                    except Exception as e:
+                        print(f"⚠️ set_vouch_message: {e}")
+
+                # Notify requester
+                embed = _success_embed(
+                    "Vouch Approved",
+                    f"Your vouch request for {target_member.mention} as **{self.role_name}** was **approved** by {self.supervisor.mention}.\nVouch ID: `{vouch_id}`"
+                )
+                await self.requester.send(embed=embed)
+
+                # Update the DM embed
+                embed = _vouch_embed(
+                    "✅ Vouch Request — APPROVED",
+                    f"Vouch for {target_member.mention} as **{self.role_name}** approved.",
+                    color=discord.Color.green()
+                )
+                embed.add_field(name="Approved by", value=self.supervisor.mention, inline=True)
+                await interaction.message.edit(embed=embed, view=self)
+
+            except Exception as e:
+                print(f"❌ Vouch processing failed: {e}")
+                import traceback
+                traceback.print_exc()
+                await self.requester.send(f"❌ Error processing vouch: {e}")
+
+        else:
+            # Rejected
+            embed = _error_embed(
+                "Vouch Request Rejected",
+                f"Your vouch request for {target_member.mention} as **{self.role_name}** was **rejected** by {self.supervisor.mention}.\n**Reason:** {reject_reason}"
+            )
+            await self.requester.send(embed=embed)
+
+            # Update the DM embed
+            embed = _vouch_embed(
+                "❌ Vouch Request — REJECTED",
+                f"Vouch for {target_member.mention} as **{self.role_name}** rejected.\n**Reason:** {reject_reason}",
+                color=discord.Color.red()
+            )
+            embed.add_field(name="Rejected by", value=self.supervisor.mention, inline=True)
+            await interaction.message.edit(embed=embed, view=self)
+
+    async def _remove_lower_roles(self, member: discord.Member, new_role_name: str):
+        """Remove lower staff roles when vouching to a higher role."""
+        new_key = display_to_role_key(new_role_name)
+        if not new_key:
+            return
+        new_rank = role_rank(new_key)
+
+        to_remove = []
+        for key in ROLE_HIERARCHY:
+            if role_rank(key) < new_rank:
+                role = find_guild_role(member.guild, key)
+                if role and role in member.roles:
+                    to_remove.append(role)
+
+        if to_remove:
+            try:
+                await member.remove_roles(*to_remove, reason=f"Vouch to {new_role_name} — removing lower roles")
+            except Exception as e:
+                print(f"⚠️ Could not remove lower roles: {e}")
+
+
+class RejectReasonModal(discord.ui.Modal, title="Reject Vouch Request"):
+    reason = discord.ui.TextInput(
+        label="Rejection reason",
+        style=discord.TextStyle.paragraph,
+        placeholder="Enter the reason for rejecting this vouch request...",
+        required=True,
+        max_length=500,
+    )
+
+    def __init__(self, view: VouchRequestView):
+        super().__init__()
+        self.view = view
+
+    async def on_submit(self, interaction: discord.Interaction):
+        reject_reason = str(self.reason.value).strip()
+        if not reject_reason:
+            return await interaction.response.send_message("Reason is required.", ephemeral=True)
+
+        # Disable buttons
+        for child in self.view.children:
+            child.disabled = True
+
+        await interaction.response.edit_message(view=self.view)
+        await self.view._process_vouch(interaction, accepted=False, reject_reason=reject_reason)
+
+
+# ─── Main Vouch Command Setup ────────────────────────────────────────────
 
 def setup(bot: commands.Bot) -> None:
     global vouch_check_task, integrity_check_task
@@ -516,10 +756,187 @@ def setup(bot: commands.Bot) -> None:
 
     @bot.command(name="vouch")
     async def vouch(ctx, member: discord.Member = None, *raw_args):
+        # Check if user can directly vouch (Extra Wing+, Co-owners, Owners, Bot Owner)
         if not can_vouch(ctx.author):
             await delete_command(ctx)
-            return await ctx.send(embed=_error_embed("Permission Denied", "Only **High Staff** can use the `-vouch` command."), delete_after=DELAY_ERROR)
+            # User cannot directly vouch - send request to supervisor
+            if member is None:
+                return await ctx.send(embed=_info_embed(
+                    "Command Guide: `-vouch`",
+                    "Vouch a staff member for a promotion / role.\n⚠️ Role is a **text alias**, not a role mention — this avoids pinging the whole role.\nYou can only vouch up to **your own rank** (bot owner: any rank).\n\n**Note:** Only **Extra Wing+** (or Owners/Co-owners) can directly vouch.\nOthers must send a request to their supervisor."
+                ), delete_after=DELAY_HELP)
 
+            # Send request to supervisor
+            await _send_vouch_request(ctx, member, raw_args)
+            return
+
+        # User can directly vouch - proceed with normal vouch flow
+        await _process_direct_vouch(ctx, member, raw_args)
+
+    async def _send_vouch_request(ctx, member: discord.Member, raw_args):
+        """Send a vouch request to the user's supervisor."""
+        # Parse arguments to get role and other details
+        LANG_MAP = {
+            "ru": True, "rus": True, "russian": True, "рус": True, "ру": True,
+            "eng": False, "en": False, "english": False, "англ": False,
+        }
+
+        role_arg = None
+        supervisor_member = None
+        force_ru = None
+        unknown_tokens = []
+
+        for token in raw_args:
+            if isinstance(token, discord.Member):
+                supervisor_member = token
+                continue
+            text_tok = str(token).strip()
+            cleaned = text_tok.replace("<@", "").replace("!", "").replace(">", "")
+            if cleaned.isdigit():
+                m = ctx.guild.get_member(int(cleaned))
+                if m:
+                    supervisor_member = m
+                    continue
+            low = text_tok.lower().replace("-", "").replace("_", "")
+            if low in LANG_MAP:
+                force_ru = LANG_MAP[low]
+                continue
+            key = resolve_role_key(text_tok, allow_default=False)
+            if key is not None:
+                if role_arg is None:
+                    role_arg = text_tok
+                continue
+            unknown_tokens.append(text_tok)
+
+        if unknown_tokens:
+            await delete_command(ctx)
+            return await ctx.send(embed=_error_embed("Unknown Argument", f"Unknown: `{', '.join(unknown_tokens)}`."), delete_after=DELAY_ERROR)
+
+        role_key = resolve_role_key(role_arg)
+        if role_key is None:
+            await delete_command(ctx)
+            return await ctx.send(embed=_error_embed("Unknown Role", f"Unknown role alias: `{role_arg}`."), delete_after=DELAY_ERROR)
+
+        role_name_display = ROLE_DISPLAY_NAMES[role_key]
+
+        # Check rank permission (user can only vouch up to their own rank)
+        if not is_owner(ctx.author):
+            author_key = get_highest_staff_key(ctx.author)
+            if author_key is None:
+                await delete_command(ctx)
+                return await ctx.send(embed=_error_embed("No Staff Rank", "You have no recognized staff role to vouch with."), delete_after=DELAY_ERROR)
+            if role_rank(role_key) > role_rank(author_key):
+                await delete_command(ctx)
+                return await ctx.send(embed=_error_embed("Rank Too High", f"You can only vouch up to **your own rank** ({ROLE_DISPLAY_NAMES[author_key]}).\nRequested: **{role_name_display}**."), delete_after=DELAY_ERROR)
+
+        is_high_rank = role_rank(role_key) >= role_rank(HIGH_STAFF_MIN_KEY)
+        if force_ru is None and not is_high_rank:
+            await delete_command(ctx)
+            return await ctx.send(embed=_error_embed("Language Required", "Specify **ru** or **eng** after the role / supervisor.\nExample: `-vouch @user mod ru` or `-vouch @user hmod @supervisor eng`\n\nLanguage is optional only for **Head Administrator** and above."), delete_after=DELAY_ERROR)
+
+        # Find user's supervisor
+        active_vouch = await get_last_active_vouch(member.id)
+        if active_vouch:
+            supervisor_id = active_vouch.get("supervisor_id")
+            if supervisor_id:
+                supervisor_member = ctx.guild.get_member(supervisor_id)
+                if not supervisor_member:
+                    try:
+                        supervisor_member = await ctx.guild.fetch_member(supervisor_id)
+                    except Exception:
+                        pass
+
+        if not supervisor_member:
+            await delete_command(ctx)
+            return await ctx.send(embed=_error_embed("No Supervisor", f"{member.mention} has no assigned supervisor. Cannot send vouch request."), delete_after=DELAY_ERROR)
+
+        if supervisor_member.id == ctx.author.id and not is_owner(ctx.author):
+            await delete_command(ctx)
+            return await ctx.send(embed=_error_embed("Self-Vouch Blocked", "You cannot vouch yourself."), delete_after=DELAY_ERROR)
+
+        # Check if supervisor can actually approve (must be Extra Wing+ or owner/co-owner)
+        if not is_supervisor_or_above(supervisor_member):
+            await delete_command(ctx)
+            return await ctx.send(embed=_error_embed("Invalid Supervisor", f"Assigned supervisor {supervisor_member.mention} is not authorized to approve vouches."), delete_after=DELAY_ERROR)
+
+        await delete_command(ctx)
+
+        # Compute vouch details
+        duration_text, next_vouch_text, next_vouch_ts = compute_next_vouch(role_key)
+
+        carried_days = 0
+        try:
+            credit = await get_vouch_day_credit(member.id)
+            if credit > 0 and next_vouch_ts:
+                now_ts = int(datetime.utcnow().timestamp())
+                projected = int(next_vouch_ts) - int(credit) * 86400
+                if projected >= now_ts:
+                    next_vouch_ts = projected
+                    carried_days = int(credit)
+                    await set_vouch_day_credit(member.id, 0)
+                else:
+                    overflow_sec = now_ts - projected
+                    ov = max(0, int(overflow_sec // 86400))
+                    carried_days = max(0, int(credit) - ov)
+                    next_vouch_ts = now_ts
+                    await set_vouch_day_credit(member.id, ov)
+                next_vouch_text = datetime.fromtimestamp(int(next_vouch_ts)).strftime("%d.%m.%Y %H:%M:%S")
+        except Exception as e:
+            print(f"⚠️ vouch day credit apply: {e}")
+            carried_days = 0
+
+        if force_ru is True:
+            lang_label = "RU"
+        elif force_ru is False:
+            lang_label = "ENG"
+        else:
+            lang_label = "—"
+
+        # Send request to supervisor via DM
+        try:
+            embed = _vouch_embed(
+                "📩 Vouch Request",
+                (
+                    f"**{ctx.author.mention}** requested a vouch for **{member.mention}**.\n\n"
+                    f"**Role:** {role_name_display}\n"
+                    f"**Language:** {lang_label}\n"
+                    f"**Duration:** {duration_text}\n"
+                    f"**Next Vouch:** {next_vouch_text}"
+                ),
+                color=discord.Color.gold()
+            )
+            embed.set_thumbnail(url=member.display_avatar.url)
+            embed.set_footer(text=f"Requester: {ctx.author} ({ctx.author.id}) | Target: {member} ({member.id})")
+
+            view = VouchRequestView(
+                requester=ctx.author,
+                target=member,
+                role_name=role_name_display,
+                supervisor=supervisor_member,
+                lang_label=lang_label,
+                duration_text=duration_text,
+                next_vouch_ts=next_vouch_ts,
+                force_ru=force_ru,
+                carried_days=carried_days,
+            )
+
+            await supervisor_member.send(embed=embed, view=view)
+
+            # Confirm to requester
+            embed = _info_embed(
+                "📨 Vouch Request Sent",
+                f"Your vouch request for {member.mention} as **{role_name_display}** has been sent to **{supervisor_member.mention}** for approval."
+            )
+            await ctx.send(embed=embed, ephemeral=True)
+
+        except discord.Forbidden:
+            await ctx.send(embed=_error_embed("DM Failed", f"Could not DM {supervisor_member.mention}. They may have DMs disabled."), delete_after=DELAY_ERROR)
+        except Exception as e:
+            print(f"❌ Failed to send vouch request: {e}")
+            await ctx.send(embed=_error_embed("Error", f"Failed to send vouch request: {e}"), delete_after=DELAY_ERROR)
+
+    async def _process_direct_vouch(ctx, member: discord.Member, raw_args):
+        """Process a direct vouch (for Extra Wing+ users)."""
         if not await guard_command(ctx, "vouch"):
             return
 
@@ -609,14 +1026,62 @@ def setup(bot: commands.Bot) -> None:
 
         if unknown_tokens:
             await delete_command(ctx)
-            return await ctx.send(embed=_error_embed("Unknown Argument", f"Unknown: `{', '.join(unknown_tokens)}`.\nUse a role alias (`mod`, `hmod`, …) and/or `ru` / `eng`."), delete_after=DELAY_ERROR)
+            return await ctx.send(embed=_error_embed("Unknown Argument", f"Unknown: `{', '.join(unknown_tokens)}`."), delete_after=DELAY_ERROR)
 
         role_key = resolve_role_key(role_arg)
         if role_key is None:
             await delete_command(ctx)
-            return await ctx.send(embed=_error_embed("Unknown Role", f"Unknown role alias: `{role_arg}`.\nUse `-vouch` without arguments to see the list of aliases."), delete_after=DELAY_ERROR)
+            return await ctx.send(embed=_error_embed("Unknown Role", f"Unknown role alias: `{role_arg}`."), delete_after=DELAY_ERROR)
 
         role_name_display = ROLE_DISPLAY_NAMES[role_key]
+
+        # Auto-fill supervisor from existing vouch if not provided
+        if supervisor_member is None:
+            active_vouch = await get_last_active_vouch(member.id)
+            if active_vouch:
+                supervisor_id = active_vouch.get("supervisor_id")
+                if supervisor_id:
+                    supervisor_member = ctx.guild.get_member(supervisor_id)
+                    if not supervisor_member:
+                        try:
+                            supervisor_member = await ctx.guild.fetch_member(supervisor_id)
+                        except Exception:
+                            pass
+
+        # Validate supervisor change: only Extra Wing+, Co-owners, Owners, Bot Owner can change supervisor
+        if supervisor_member is not None:
+            active_vouch = await get_last_active_vouch(member.id)
+            if active_vouch:
+                existing_supervisor_id = active_vouch.get("supervisor_id")
+                if existing_supervisor_id and existing_supervisor_id != supervisor_member.id:
+                    # User is trying to change supervisor
+                    can_change = False
+                    if is_owner(ctx.author):
+                        can_change = True
+                    else:
+                        try:
+                            from config import OWNER_ROLE_IDS, CO_OWNER_ROLE_IDS
+                            if any(r.id in (OWNER_ROLE_IDS or []) for r in ctx.author.roles):
+                                can_change = True
+                            if any(r.id in (CO_OWNER_ROLE_IDS or []) for r in ctx.author.roles):
+                                can_change = True
+                        except Exception:
+                            pass
+                        key = get_highest_staff_key(ctx.author)
+                        if key and role_rank(key) >= role_rank("extra wing"):
+                            can_change = True
+
+                    if not can_change:
+                        # Keep existing supervisor
+                        existing_supervisor = ctx.guild.get_member(existing_supervisor_id)
+                        if existing_supervisor:
+                            supervisor_member = existing_supervisor
+                        else:
+                            try:
+                                supervisor_member = await ctx.guild.fetch_member(existing_supervisor_id)
+                            except Exception:
+                                pass
+
         if supervisor_member is None:
             supervisor_member = ctx.author
 
@@ -635,6 +1100,7 @@ def setup(bot: commands.Bot) -> None:
             await delete_command(ctx)
             return await ctx.send(embed=_error_embed("Language Required", "Specify **ru** or **eng** after the role / supervisor.\nExample: `-vouch @user mod ru` or `-vouch @user hmod @supervisor eng`\n\nLanguage is optional only for **Head Administrator** and above."), delete_after=DELAY_ERROR)
 
+        # Deactivate lower vouches
         active_vouches = await get_all_active_vouches()
         for old_vouch in active_vouches:
             if old_vouch.get("user_id") != member.id:
@@ -675,6 +1141,9 @@ def setup(bot: commands.Bot) -> None:
             except Exception as e:
                 print(f"⚠️ vouch day credit apply: {e}")
                 carried_days = 0
+
+            # Remove lower roles
+            await _remove_lower_roles(member, role_name_display)
 
             if guild_role:
                 try:
@@ -762,6 +1231,26 @@ def setup(bot: commands.Bot) -> None:
                 await ctx.send(embed=_error_embed("Vouch Failed", f"Could not complete vouch for {member.mention}.\n```{type(e).__name__}: {e}```"), delete_after=DELAY_ERROR)
             except Exception:
                 pass
+
+    async def _remove_lower_roles(member: discord.Member, new_role_name: str):
+        """Remove lower staff roles when vouching to a higher role."""
+        new_key = display_to_role_key(new_role_name)
+        if not new_key:
+            return
+        new_rank = role_rank(new_key)
+
+        to_remove = []
+        for key in ROLE_HIERARCHY:
+            if role_rank(key) < new_rank:
+                role = find_guild_role(member.guild, key)
+                if role and role in member.roles:
+                    to_remove.append(role)
+
+        if to_remove:
+            try:
+                await member.remove_roles(*to_remove, reason=f"Vouch to {new_role_name} — removing lower roles")
+            except Exception as e:
+                print(f"⚠️ Could not remove lower roles: {e}")
 
     @vouch.error
     async def vouch_error(ctx, error):
@@ -906,8 +1395,8 @@ def setup(bot: commands.Bot) -> None:
             if ch:
                 try:
                     msg = await ch.fetch_message(int(message_id))
-                    member = ctx.guild.get_member(int(user_id))
-                    mention = member.mention if member else f"<@{user_id}>"
+                    member_obj = ctx.guild.get_member(int(user_id))
+                    mention = member_obj.mention if member_obj else f"<@{user_id}>"
                     sup = ctx.guild.get_member(int(supervisor_id)) if supervisor_id else None
                     sup_m = sup.mention if sup else (f"<@{supervisor_id}>" if supervisor_id else "—")
                     key = display_to_role_key(role_name)

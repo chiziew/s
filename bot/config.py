@@ -24,6 +24,19 @@ ENG_MODERATOR_ROLE_ID = int(os.getenv("ENG_MODERATOR_ROLE_ID", 0))
 STAFF_ANNOUNCEMENT_ROLE_ID = int(os.getenv("STAFF_ANNOUNCEMENT_ROLE_ID", 0))
 RAID_MANAGER_ROLE_ID = int(os.getenv("RAID_MANAGER_ROLE_ID", 0))
 
+# Language roles for ephemeral messages/modals (not staff roles)
+LANG_RU_ROLE_ID = int(os.getenv("LANG_RU_ROLE_ID", 0))
+LANG_ENG_ROLE_ID = int(os.getenv("LANG_ENG_ROLE_ID", 0))
+
+# Left Wing and Right Wing roles (for pinging on vac/na requests)
+LEFT_WING_ROLE_ID = int(os.getenv("LEFT_WING_ROLE_ID", 0))
+RIGHT_WING_ROLE_ID = int(os.getenv("RIGHT_WING_ROLE_ID", 0))
+EXTRA_WING_ROLE_ID = int(os.getenv("EXTRA_WING_ROLE_ID", 0))
+
+# Co-Owner and Owner role IDs (for detecting hierarchy)
+CO_OWNER_ROLE_IDS = [int(x.strip()) for x in os.getenv("CO_OWNER_ROLE_IDS", "").split("|") if x.strip()]
+OWNER_ROLE_IDS = [int(x.strip()) for x in os.getenv("OWNER_ROLE_IDS", "").split("|") if x.strip()]
+
 # Verified / Unverified swap while on Non Active
 VERIFIED_ROLE_ID = int(os.getenv("VERIFIED_ROLE_ID", "1549471515001618542") or 0)
 UNVERIFIED_ROLE_ID = int(os.getenv("UNVERIFIED_ROLE_ID", "1549471517858074626") or 0)

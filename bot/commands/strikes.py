@@ -247,6 +247,9 @@ def setup(bot: commands.Bot) -> None:
 
             strikes = await get_active_strikes(user_id)
             strike_count = len(strikes)
+            # Recalculate remaining warns after removing 2
+            remaining_warns = await get_active_warns(user_id)
+            remaining_warn_count = len(remaining_warns)
 
             embed2 = _strike_embed(
                 "🔴 Auto Strike",
@@ -260,13 +263,15 @@ def setup(bot: commands.Bot) -> None:
             await ctx.send(embed=embed2)
 
             if member:
-                await sync_status_roles(ctx.guild, member, 0, strike_count)
+                await sync_status_roles(ctx.guild, member, remaining_warn_count, strike_count)
 
             if strike_count >= 3 and member:
                 await handle_demote(ctx, member, bot)
         else:
             if member:
-                await sync_status_roles(ctx.guild, member, warn_count, len(await get_active_strikes(user_id)))
+                strikes = await get_active_strikes(user_id)
+                strike_count = len(strikes)
+                await sync_status_roles(ctx.guild, member, warn_count, strike_count)
 
     # ==================== STRIKE ====================
     @bot.command(name="strike")

@@ -18,7 +18,19 @@ from config import (
     RAID_BACKUP_LOG_CHANNEL_ID,
     HIGH_STAFF_ROLE_ID,
     RAID_MANAGER_ROLE_ID,
+    CO_OWNER_ROLE_IDS,
+    OWNER_ROLE_IDS,
+    VERIFIED_ROLE_ID,
+    UNVERIFIED_ROLE_ID,
 )
+from database import get_last_active_vouch
+
+# Status role IDs for -find command
+GUEST_ROLE_ID = 1549471407434633337
+ALLY_ROLE_ID = 1549471511558225982
+ALLY_LEADER_ROLE_ID = 1549471398999621632
+PEACE_LEADER_ROLE_ID = 1549471400195129644
+MAINERS_ROLE_ID = 1549471510094151762
 from database import (
     rl_upsert,
     rl_get_by_discord,
@@ -166,6 +178,90 @@ def _left_server_text(discord_id: int) -> str:
         f"This account belongs to <@{discord_id}> (`{discord_id}`), "
         f"but they have left the server."
     )
+
+
+async def _get_status_text(member: Optional[discord.Member]) -> str:
+    """Determine the status text for -find command based on member's roles."""
+    if member is None:
+        return "Left the server"
+
+    role_ids = {r.id for r in member.roles}
+    role_names = {(r.name or "").strip().lower() for r in member.roles}
+
+    # Check for Bot Owner (special)
+    if OWNER_ID and member.id == OWNER_ID:
+        return f"Status: 👑 **Bot Owner**"
+
+    # Check for Co-Owner (special)
+    if CO_OWNER_ROLE_IDS and any(rid in role_ids for rid in CO_OWNER_ROLE_IDS):
+        co_owner_role = None
+        for rid in CO_OWNER_ROLE_IDS:
+            role = member.guild.get_role(rid)
+            if role:
+                co_owner_role = role
+                break
+        return f"Status: 👑 **Co-Owner** ({co_owner_role.mention if co_owner_role else 'Co-Owner'})"
+
+    # Check for Owner (special)
+    if OWNER_ROLE_IDS and any(rid in role_ids for rid in OWNER_ROLE_IDS):
+        owner_role = None
+        for rid in OWNER_ROLE_IDS:
+            role = member.guild.get_role(rid)
+            if role:
+                owner_role = role
+                break
+        return f"Status: 👑 **Owner** ({owner_role.mention if owner_role else 'Owner'})"
+
+    # Check for staff with active vouch
+    vouch = await get_last_active_vouch(member.id)
+    if vouch:
+        # Get staff role from hierarchy
+        from utils.staff_roles import get_highest_staff_key, ROLE_DISPLAY_NAMES
+        staff_key = get_highest_staff_key(member)
+        if staff_key:
+            role_display = ROLE_DISPLAY_NAMES.get(staff_key, staff_key.title())
+            supervisor_id = vouch.get("supervisor_id")
+            sup_text = ""
+            if supervisor_id:
+                supervisor = member.guild.get_member(int(supervisor_id))
+                if supervisor:
+                    sup_text = f" | Куратор: {supervisor.mention}"
+            return f"Status: 🛡️ **{role_display}** (Active Vouch{sup_text})"
+
+    # Check for Guest role
+    if GUEST_ROLE_ID in role_ids:
+        guest_role = member.guild.get_role(GUEST_ROLE_ID)
+        return f"Status: {guest_role.mention}" if guest_role else "Status: Guest"
+
+    # Check for Ally role
+    if ALLY_ROLE_ID in role_ids:
+        ally_role = member.guild.get_role(ALLY_ROLE_ID)
+        return f"Status: {ally_role.mention}" if ally_role else "Status: Ally"
+
+    # Check for Ally Leader or Peace Leader
+    if ALLY_LEADER_ROLE_ID in role_ids:
+        leader_role = member.guild.get_role(ALLY_LEADER_ROLE_ID)
+        return f"Status: {leader_role.mention}" if leader_role else "Status: Ally Leader"
+
+    if PEACE_LEADER_ROLE_ID in role_ids:
+        peace_role = member.guild.get_role(PEACE_LEADER_ROLE_ID)
+        return f"Status: {peace_role.mention}" if peace_role else "Status: Peace Leader"
+
+    # Check for Verified (no other status roles from above)
+    if VERIFIED_ROLE_ID in role_ids:
+        mainers_role = member.guild.get_role(MAINERS_ROLE_ID)
+        if mainers_role:
+            return f"Status: {mainers_role.mention}"
+        verified_role = member.guild.get_role(VERIFIED_ROLE_ID)
+        return f"Status: {verified_role.mention}" if verified_role else "Status: Verified"
+
+    # Check for Unverified
+    if UNVERIFIED_ROLE_ID in role_ids:
+        unverified_role = member.guild.get_role(UNVERIFIED_ROLE_ID)
+        return f"Status: {unverified_role.mention}" if unverified_role else "Status: Unverified"
+
+    # Default
+    return "Status: —"
 
 
 def _rl_field(row: Any, index: int, key: str, default: Any = None) -> Any:
@@ -818,17 +914,84 @@ def setup(bot: commands.Bot):
                     who = f"{member.mention} (`{did}`)"
                 else:
                     who = _left_server_text(did)
-                embed.add_field(
-                    name=f"{uname} · {dname}",
-                    value=(
-                        f"> **Discord:** {who}\n"
-                        f"> **ID:** `{rid}`\n"
-                        f"> **Username:** `{uname}`\n"
-                        f"> **Display:** `{dname}`\n"
-                        f"> **Profile:** {_profile_url(rid)}"
-                    ),
-                    inline=False,
-                )
+
+                # Get status text (async)
+                status_text = await _get_status_text(member)
+
+                # Check if this is a special profile (Bot Owner, Owner, Co-Owner)
+                is_special = False
+                special_title = ""
+                if member:
+                    role_ids = {r.id for r in member.roles}
+                    if OWNER_ID and member.id == OWNER_ID:
+                        is_special = True
+                        special_title = "👑 **BOT OWNER**"
+                    elif CO_OWNER_ROLE_IDS and any(rid in role_ids for rid in CO_OWNER_ROLE_IDS):
+                        is_special = True
+                        special_title = "👑 **CO-OWNER**"
+                    elif OWNER_ROLE_IDS and any(rid in role_ids for rid in OWNER_ROLE_IDS):
+                        is_special = True
+                        special_title = "👑 **OWNER**"
+
+                if is_special and member:
+                    # Create a beautiful, distinctive embed for special roles
+                    special_embed = discord.Embed(
+                        title=f"{special_title}  •  Profile",
+                        color=discord.Color.gold(),
+                        timestamp=discord.utils.utcnow(),
+                    )
+                    special_embed.set_thumbnail(url=member.display_avatar.url)
+                    special_embed.add_field(
+                        name="👤 Discord",
+                        value=f"{member.mention} (`{did}`)",
+                        inline=False,
+                    )
+                    special_embed.add_field(
+                        name="🎮 Roblox",
+                        value=f"**{uname}** · **{dname}**\n`{rid}` · [Profile]({_profile_url(rid)})",
+                        inline=False,
+                    )
+                    special_embed.add_field(
+                        name="📋 Status",
+                        value=status_text,
+                        inline=False,
+                    )
+                    # Add vouch info if available
+                    vouch = await get_last_active_vouch(member.id)
+                    if vouch:
+                        supervisor_id = vouch.get("supervisor_id")
+                        if supervisor_id:
+                            supervisor = ctx.guild.get_member(int(supervisor_id))
+                            if supervisor:
+                                special_embed.add_field(
+                                    name="👮 Supervisor",
+                                    value=supervisor.mention,
+                                    inline=True,
+                                )
+                        # Add vouch date if available
+                        vouch_date = vouch.get("created_at") or vouch.get("timestamp")
+                        if vouch_date:
+                            special_embed.add_field(
+                                name="📅 Vouch Date",
+                                value=f"<t:{int(vouch_date)}:F>",
+                                inline=True,
+                            )
+                    special_embed.set_footer(text=f"BRSQ Multitool • {special_title}")
+                    await ctx.send(embed=special_embed)
+                else:
+                    # Regular embed field
+                    embed.add_field(
+                        name=f"{uname} · {dname}",
+                        value=(
+                            f"> **Discord:** {who}\n"
+                            f"> **Status:** {status_text}\n"
+                            f"> **ID:** `{rid}`\n"
+                            f"> **Username:** `{uname}`\n"
+                            f"> **Display:** `{dname}`\n"
+                            f"> **Profile:** {_profile_url(rid)}"
+                        ),
+                        inline=False,
+                    )
             if len(rows) > 10:
                 embed.set_footer(text=f"Showing 10/{len(rows)} results • Requested by {ctx.author.display_name}")
             await ctx.send(embed=embed)

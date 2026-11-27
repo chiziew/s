@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "samples": 2,
+  "false_alarms": 2,
+  "confirmed_lies": 0,
+  "w_no_line_last": 3.3,
+  "w_drop_without_move": 2.2,
+  "w_below_min": 2.2,
+  "w_spike": 5.199999999999999,
+  "sensitivity": 0.9409,
+  "note_weights": {
+    "лайн": -0.08,
+    "значит": -0.08,
+    "либо": -0.16,
+    "лайна": -0.08,
+    "нет": -0.08,
+    "игрок": -0.08,
+    "уже": -0.08,
+    "игре": -0.08,
+    "line": -0.16,
+    "was": -0.08,
+    "created": -0.08,
+    "after": -0.08,
+    "not": -0.08,
+    "issue": -0.08
+  },
+  "history": [
+    {
+      "ts": 1793620356,
+      "outcome": "false_alarm",
+      "features": {
+        "claim_status": "set",
+        "claim_line": 0,
+        "prior_count": 1,
+        "last_line": 2,
+        "max_recent": 2,
+        "min_recent": 2,
+        "queue_moving": false
+      },
+      "note": "0 лайн значит либо лайна нет, либо игрок уже в игре",
+      "tokens": [
+        "лайн",
+        "значит",
+        "либо",
+        "лайна",
+        "нет",
+        "либо",
+        "игрок",
+        "уже",
+        "игре"
+      ]
+    },
+    {
+      "ts": 1793624211,
+      "outcome": "false_alarm",
+      "features": {
+        "claim_status": "none",
+        "claim_line": null,
+        "prior_count": 1,
+        "last_line": 6,
+        "max_recent": 6,
+        "min_recent": 6,
+        "queue_moving": false
+      },
+      "note": "line was created after line 6 so it is not an issue",
+      "tokens": [
+        "line",
+        "was",
+        "created",
+        "after",
+        "line",
+        "not",
+        "issue"
+      ]
+    }
+  ]
+}
