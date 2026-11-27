@@ -1,0 +1,18 @@
+{
+    "https://discord.com/api/webhooks/1507729016646271089/qFXQvfpcoOqWTbHkhczyO7X8YwqTmrnQCo67BS7dIIKiHqzlmqJc954LT8tdUbVQWd2F": {
+        "message_id": 1548500062349303812,
+        "channel_id": 1446430693465784321
+    },
+    "https://discord.com/api/webhooks/1508182385982963793/DvC75TF7CiH2-xCdADQuW38-itE0DBqWMaf2DzyXYNh8Na2B-Lda09xtTAP-k9sn1SGk": {
+        "message_id": 1548500064362700831,
+        "channel_id": 1508180306975391894
+    },
+    "https://discord.com/api/webhooks/1550410295590125631/rvamKqDwdSCO-2y7terHLtrTDPnehob1dUDE_2xf6XaE7aTbP5NkPTZ73bmVDKZh8crz": {
+        "message_id": 1550413742683193436,
+        "channel_id": 1549472171095490611
+    },
+    "https://discord.com/api/webhooks/1550410141529149551/kkshFzgvS0tpc5rFGwSSh_TnN1p87B-Lf_i0KBefeiEsmUwlqIrVrIF-JqA5IIorY_tl": {
+        "message_id": 1550413890175635518,
+        "channel_id": 1549472228452728832
+    }
+}
