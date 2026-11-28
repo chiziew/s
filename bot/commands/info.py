@@ -521,7 +521,7 @@ class DemoteTypeSelect(discord.ui.Select):
             available_roles = []
             for key in ROLE_HIERARCHY:
                 r = role_rank(key)
-                if r > 0 and r < current_rank:  # trial moderator (rank 1) up to current-1
+                if r >= 0 and r < current_rank:  # trial moderator (rank 0) up to current-1
                     role = find_guild_role(interaction.guild, key)
                     if role:
                         available_roles.append((key, ROLE_DISPLAY_NAMES[key]))
@@ -766,34 +766,35 @@ class MainActionView(discord.ui.View):
         self.row = row
 
         # Build options based on what's available
-        options = [
-            discord.SelectOption(
-                label="⏱️ Change Days",
-                value="days",
-                description="Subtract days from next vouch wait time",
-                disabled=not has_vouch,
-            ),
-            discord.SelectOption(
-                label="👤 Change Supervisor",
-                value="supervisor",
-                description="Change the vouch supervisor",
-                disabled=not has_vouch,
-            ),
-            discord.SelectOption(
-                label="⬆️ Promote",
-                value="promote",
-                description="Vouch for a higher role",
-                disabled=not has_vouch,
-            ),
-        ]
-        if has_vouch and row:
-            options.append(
+        options = []
+
+        # Only add vouch-related options if there's an active vouch
+        if has_vouch:
+            options.extend([
                 discord.SelectOption(
-                    label="📋 Vouch Details",
-                    value="details",
-                    description="View detailed vouch information",
+                    label="⏱️ Change Days",
+                    value="days",
+                    description="Subtract days from next vouch wait time",
+                ),
+                discord.SelectOption(
+                    label="👤 Change Supervisor",
+                    value="supervisor",
+                    description="Change the vouch supervisor",
+                ),
+                discord.SelectOption(
+                    label="⬆️ Promote",
+                    value="promote",
+                    description="Vouch for a higher role",
+                ),
+            ])
+            if row:
+                options.append(
+                    discord.SelectOption(
+                        label="📋 Vouch Details",
+                        value="details",
+                        description="View detailed vouch information",
+                    )
                 )
-            )
 
         # Add Demote option if author has demote permissions (High Staff)
         # We check if the author can demote - we'll do this in the view creation
@@ -1032,7 +1033,10 @@ class BackButton(discord.ui.Button):
         # All sub-views go back to MainActionView
         main_view = MainActionView(target, author_id, has_vouch, row)
         embed, _ = await _build_info_embed(target)
-        return await interaction.response.edit_message(embed=embed, view=main_view)
+        try:
+            await interaction.response.edit_message(embed=embed, view=main_view)
+        except discord.InteractionResponded:
+            await interaction.edit_original_response(embed=embed, view=main_view)
 
 
 async def _build_info_embed(member: discord.Member) -> tuple[discord.Embed, bool, Optional[dict]]:

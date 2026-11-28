@@ -22,15 +22,13 @@ from config import (
     OWNER_ROLE_IDS,
     VERIFIED_ROLE_ID,
     UNVERIFIED_ROLE_ID,
+    GUEST_ROLE_ID,
+    ALLY_ROLE_ID,
+    ALLY_LEADER_ROLE_ID,
+    PEACE_LEADER_ROLE_ID,
+    MAINERS_ROLE_ID,
 )
 from database import get_last_active_vouch
-
-# Status role IDs for -find command
-GUEST_ROLE_ID = 1549471407434633337
-ALLY_ROLE_ID = 1549471511558225982
-ALLY_LEADER_ROLE_ID = 1549471398999621632
-PEACE_LEADER_ROLE_ID = 1549471400195129644
-MAINERS_ROLE_ID = 1549471510094151762
 from database import (
     rl_upsert,
     rl_get_by_discord,
@@ -181,16 +179,16 @@ def _left_server_text(discord_id: int) -> str:
 
 
 async def _get_status_text(member: Optional[discord.Member]) -> str:
-    """Determine the status text for -find command based on member's roles."""
+    """Determine the status text for -find command based on member's roles with proper priority."""
     if member is None:
         return "Left the server"
 
     role_ids = {r.id for r in member.roles}
     role_names = {(r.name or "").strip().lower() for r in member.roles}
 
-    # Check for Bot Owner (special)
+    # Check for Bot Owner (special) - highest priority
     if OWNER_ID and member.id == OWNER_ID:
-        return f"Status: 👑 **Bot Owner**"
+        return "👑 **Bot Owner**"
 
     # Check for Co-Owner (special)
     if CO_OWNER_ROLE_IDS and any(rid in role_ids for rid in CO_OWNER_ROLE_IDS):
@@ -200,7 +198,7 @@ async def _get_status_text(member: Optional[discord.Member]) -> str:
             if role:
                 co_owner_role = role
                 break
-        return f"Status: 👑 **Co-Owner** ({co_owner_role.mention if co_owner_role else 'Co-Owner'})"
+        return f"👑 **Co-Owner** ({co_owner_role.mention if co_owner_role else 'Co-Owner'})"
 
     # Check for Owner (special)
     if OWNER_ROLE_IDS and any(rid in role_ids for rid in OWNER_ROLE_IDS):
@@ -210,58 +208,66 @@ async def _get_status_text(member: Optional[discord.Member]) -> str:
             if role:
                 owner_role = role
                 break
-        return f"Status: 👑 **Owner** ({owner_role.mention if owner_role else 'Owner'})"
+        return f"👑 **Owner** ({owner_role.mention if owner_role else 'Owner'})"
 
-    # Check for staff with active vouch
+    # Check for staff with active vouch - HIGH PRIORITY (above all other roles)
     vouch = await get_last_active_vouch(member.id)
     if vouch:
         # Get staff role from hierarchy
-        from utils.staff_roles import get_highest_staff_key, ROLE_DISPLAY_NAMES
+        from utils.staff_roles import get_highest_staff_key, ROLE_DISPLAY_NAMES, find_guild_role
         staff_key = get_highest_staff_key(member)
         if staff_key:
             role_display = ROLE_DISPLAY_NAMES.get(staff_key, staff_key.title())
+            role_obj = find_guild_role(member.guild, staff_key)
+            role_mention = role_obj.mention if role_obj else f"**{role_display}**"
             supervisor_id = vouch.get("supervisor_id")
             sup_text = ""
             if supervisor_id:
                 supervisor = member.guild.get_member(int(supervisor_id))
                 if supervisor:
-                    sup_text = f" | Куратор: {supervisor.mention}"
-            return f"Status: 🛡️ **{role_display}** (Active Vouch{sup_text})"
+                    sup_text = f" | Curator: {supervisor.mention}"
+            return f"{role_mention}{sup_text}"
 
-    # Check for Guest role
-    if GUEST_ROLE_ID in role_ids:
-        guest_role = member.guild.get_role(GUEST_ROLE_ID)
-        return f"Status: {guest_role.mention}" if guest_role else "Status: Guest"
+    # Priority order for other roles:
+    # Ally Leader > Peace Leader > Ally > Mainers > Verified > Unverified > Guest
 
-    # Check for Ally role
-    if ALLY_ROLE_ID in role_ids:
-        ally_role = member.guild.get_role(ALLY_ROLE_ID)
-        return f"Status: {ally_role.mention}" if ally_role else "Status: Ally"
-
-    # Check for Ally Leader or Peace Leader
+    # Check for Ally Leader (highest among these)
     if ALLY_LEADER_ROLE_ID in role_ids:
         leader_role = member.guild.get_role(ALLY_LEADER_ROLE_ID)
-        return f"Status: {leader_role.mention}" if leader_role else "Status: Ally Leader"
+        return leader_role.mention if leader_role else "Ally Leader"
 
+    # Check for Peace Leader
     if PEACE_LEADER_ROLE_ID in role_ids:
         peace_role = member.guild.get_role(PEACE_LEADER_ROLE_ID)
-        return f"Status: {peace_role.mention}" if peace_role else "Status: Peace Leader"
+        return peace_role.mention if peace_role else "Peace Leader"
 
-    # Check for Verified (no other status roles from above)
-    if VERIFIED_ROLE_ID in role_ids:
+    # Check for Ally
+    if ALLY_ROLE_ID in role_ids:
+        ally_role = member.guild.get_role(ALLY_ROLE_ID)
+        return ally_role.mention if ally_role else "Ally"
+
+    # Check for Mainers (higher than Verified)
+    if MAINERS_ROLE_ID in role_ids:
         mainers_role = member.guild.get_role(MAINERS_ROLE_ID)
-        if mainers_role:
-            return f"Status: {mainers_role.mention}"
+        return mainers_role.mention if mainers_role else "Mainers"
+
+    # Check for Verified
+    if VERIFIED_ROLE_ID in role_ids:
         verified_role = member.guild.get_role(VERIFIED_ROLE_ID)
-        return f"Status: {verified_role.mention}" if verified_role else "Status: Verified"
+        return verified_role.mention if verified_role else "Verified"
 
     # Check for Unverified
     if UNVERIFIED_ROLE_ID in role_ids:
         unverified_role = member.guild.get_role(UNVERIFIED_ROLE_ID)
-        return f"Status: {unverified_role.mention}" if unverified_role else "Status: Unverified"
+        return unverified_role.mention if unverified_role else "Unverified"
+
+    # Check for Guest (lowest priority)
+    if GUEST_ROLE_ID in role_ids:
+        guest_role = member.guild.get_role(GUEST_ROLE_ID)
+        return guest_role.mention if guest_role else "Guest"
 
     # Default
-    return "Status: —"
+    return "—"
 
 
 def _rl_field(row: Any, index: int, key: str, default: Any = None) -> Any:
@@ -904,6 +910,8 @@ def setup(bot: commands.Bot):
             )
             embed.set_footer(text=f"Found {len(rows)} result(s) • Requested by {ctx.author.display_name}")
 
+            regular_count = 0
+
             for r in rows[:10]:
                 did = int(r.get("discord_id", 0))
                 rid = int(r.get("roblox_user_id", 0))
@@ -934,7 +942,7 @@ def setup(bot: commands.Bot):
                         special_title = "👑 **OWNER**"
 
                 if is_special and member:
-                    # Create a beautiful, distinctive embed for special roles
+                    # Create a beautiful, distinctive embed for special roles with same format as regular members
                     special_embed = discord.Embed(
                         title=f"{special_title}  •  Profile",
                         color=discord.Color.gold(),
@@ -947,13 +955,28 @@ def setup(bot: commands.Bot):
                         inline=False,
                     )
                     special_embed.add_field(
-                        name="🎮 Roblox",
-                        value=f"**{uname}** · **{dname}**\n`{rid}` · [Profile]({_profile_url(rid)})",
+                        name="📋 Status",
+                        value=status_text,
                         inline=False,
                     )
                     special_embed.add_field(
-                        name="📋 Status",
-                        value=status_text,
+                        name="🆔 ID",
+                        value=f"`{rid}`",
+                        inline=True,
+                    )
+                    special_embed.add_field(
+                        name="🎮 Username",
+                        value=f"`{uname}`",
+                        inline=True,
+                    )
+                    special_embed.add_field(
+                        name="🎮 Display",
+                        value=f"`{dname}`",
+                        inline=True,
+                    )
+                    special_embed.add_field(
+                        name="🔗 Profile",
+                        value=_profile_url(rid),
                         inline=False,
                     )
                     # Add vouch info if available
@@ -979,7 +1002,7 @@ def setup(bot: commands.Bot):
                     special_embed.set_footer(text=f"BRSQ Multitool • {special_title}")
                     await ctx.send(embed=special_embed)
                 else:
-                    # Regular embed field
+                    # Regular embed field - only add non-special to main embed
                     embed.add_field(
                         name=f"{uname} · {dname}",
                         value=(
@@ -992,9 +1015,13 @@ def setup(bot: commands.Bot):
                         ),
                         inline=False,
                     )
-            if len(rows) > 10:
-                embed.set_footer(text=f"Showing 10/{len(rows)} results • Requested by {ctx.author.display_name}")
-            await ctx.send(embed=embed)
+                    regular_count += 1
+
+            # Only send main embed if there are regular (non-special) results
+            if regular_count > 0:
+                if len(rows) > 10:
+                    embed.set_footer(text=f"Showing 10/{len(rows)} results • Requested by {ctx.author.display_name}")
+                await ctx.send(embed=embed)
         except Exception as e:
             print(f"❌ -find error: {e}")
             import traceback
